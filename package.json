@@ -5,7 +5,8 @@
   "scripts": {
     "images": "node scripts/resize-images.mjs",
     "serve": "npx --yes serve@14.2.4 .",
-    "prerender": "node scripts/prerender-gia-dien.mjs"
+    "prerender": "node scripts/prerender-gia-dien.mjs",
+    "test": "node --test scripts/"
   },
   "devDependencies": {
     "sharp": "0.34.4"

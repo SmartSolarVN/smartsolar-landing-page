@@ -1,0 +1,77 @@
+// Savings calculator formula (gia-dien.js → GiaDien.savings). Run: npm test
+// Expected values are worked out by hand from the tariff tables, not from the code.
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import vm from "node:vm";
+
+const src = await readFile(new URL("../gia-dien.js", import.meta.url), "utf8");
+const sandbox = { Intl };
+sandbox.globalThis = sandbox;
+vm.runInNewContext(src, sandbox);
+const { savings } = sandbox.GiaDien;
+
+const near = (actual, expected, tol, msg) =>
+  assert.ok(Math.abs(actual - expected) <= tol, `${msg}: expected ≈${expected}, got ${actual}`);
+
+test("household, 2 million VND bill, south roof: 4 panels, about 996k saved a month", () => {
+  // 2,000,000 / 1.08 = 1,851,852 excl. VAT → 647 kWh on the 5-tier scale.
+  // 40% of 647 = 259 kWh ÷ (0.62 kWp × 1310/12) = 3.8 → 4 panels = 2.48 kWp, 15 m².
+  // 271 kWh of solar takes the bill down to 376 kWh = 929,469 → saves 922,383 + VAT.
+  const r = savings({ type: "res", amount: 2000000, unit: "vnd", orient: "south" });
+  assert.equal(r.panels, 4);
+  near(r.kwp, 2.48, 1e-9, "kWp");
+  assert.equal(r.area, 15);
+  near(r.monthKwh, 647, 1, "usage");
+  near(r.save, 996173, 500, "monthly savings incl. VAT");
+  near(r.pct, 49.8, 0.1, "bill reduction %");
+});
+
+test("east–west roof yields less per panel, so the same household needs 5 panels", () => {
+  // yield × 0.88: 259 kWh ÷ (0.62 × 96.07) = 4.35 → 5 panels = 3.1 kWp, 18.6 → 19 m².
+  const r = savings({ type: "res", amount: 2000000, unit: "vnd", orient: "ew" });
+  assert.equal(r.panels, 5);
+  assert.equal(r.area, 19);
+});
+
+test("usage entered in kWh: 647 kWh gives the same system as a 2 million VND bill", () => {
+  const r = savings({ type: "res", amount: 647, unit: "kwh", orient: "south" });
+  assert.equal(r.panels, 4);
+  near(r.bill, 2000000, 1000, "bill incl. VAT");
+});
+
+test("commercial low voltage, 20 million VND: PPA saves 15% on the solar kWh only", () => {
+  // Day-and-evening profile: 3089×0.67 + 1880×0.08 + 5313×0.25 = 3548.3 VND/kWh average.
+  // 18,518,519 / 3548.3 = 5219 kWh; 40% = 2088 kWh ÷ 67.68 = 30.8 → 31 panels = 19.22 kWp, 115 m².
+  // 19.22 × 109.17 = 2098 kWh × 3089 (normal hour) × 15% × 1.08 = 1,049,9xx.
+  const r = savings({ type: "com_lv", amount: 20000000, unit: "vnd", orient: "south" });
+  assert.equal(r.panels, 31);
+  assert.equal(r.area, 115);
+  near(r.monthKwh, 5219, 2, "usage");
+  near(r.save, 1049900, 1500, "monthly savings incl. VAT");
+  near(r.pct, 5.25, 0.05, "bill reduction %");
+});
+
+test("an empty input gives an empty result, not NaN", () => {
+  for (const type of ["res", "mfg_mv"]) {
+    const r = savings({ type, amount: 0, unit: "vnd", orient: "south" });
+    assert.equal(r.panels, 0);
+    assert.equal(r.save, 0);
+    assert.equal(r.pct, 0);
+  }
+});
+
+test("amounts accept either decimal separator and thousands separators in both languages", () => {
+  const { parseAmount } = sandbox.GiaDien;
+  assert.equal(parseAmount("2,5"), 2.5);
+  assert.equal(parseAmount("2.5"), 2.5);
+  assert.equal(parseAmount("2,00"), 2);
+  assert.equal(parseAmount("1.200"), 1200); // vi thousands
+  assert.equal(parseAmount("1,200"), 1200); // en thousands
+  assert.equal(parseAmount("1.234,5"), 1234.5);
+  assert.equal(parseAmount("1,234.5"), 1234.5);
+  assert.equal(parseAmount("647.5"), 647.5);
+  assert.equal(parseAmount(""), 0);
+  assert.equal(parseAmount("abc"), 0);
+});

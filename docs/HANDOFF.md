@@ -168,3 +168,26 @@ What's in it:
 - **Header button:** the yellow "Tính toán mức tiết kiệm" / "Calculate your savings" button on every page now opens `…#tinh-hoa-don`.
 - **`site.css` (new, linked on every page):** keeps the six-item header on one line between 1024 and 1399px. Between 1024 and 1149px it hides the header button.
 - **Open:** someone at SmartSolar must check the tariff figures and the QĐ numbers against the official decisions before launch.
+
+## Feedback round 1 (2026-12-02)
+
+Source: the "Website Feedback" Google Doc (giá điện + dự án tiêu biểu). Every recommended answer was confirmed.
+
+**Giá điện**
+- Removed "Cập nhật 03/11/2026"; the line now gives only the date the tariff took effect and the decision number.
+- Three sections: Bảng giá điện / Tính số tiền điện bạn có thể tiết kiệm / Khung giờ giá điện cao nhất (EN: Electricity Prices / Calculate Your Electricity Bill Savings / Peak Pricing Hours). The "Giá điện của tôi" quiz and the old bill calculator are gone.
+- The tab row is a sticky bar under the fixed header, and the tab of the section in view is highlighted (scroll-spy in `gia-dien.js`). On phones it's one row that scrolls sideways.
+- Anchors: `#tinh-hoa-don` became `#tinh-tiet-kiem` (VI) and `#savings` (EN), everywhere, including the header buttons and `site.css`.
+- **Savings calculator** (`GiaDien.savings`, tested in `scripts/gia-dien.test.mjs`, run `npm test`): 6 customer types (tariff group + voltage level); TP.HCM only; south or east–west roof (×0.88); bill in million VND (8% VAT) or kWh. The system covers about 40% of usage, rounded up to whole 620 Wp panels; yield is 1,310 kWh/kWp/year; 6 m² of roof per kWp. Households own the system and save the grid kWh it replaces, off their top tiers. Businesses get the PPA: 15% off the normal-hour price, only on the solar kWh (so the bill drops about 5%). The doc's example numbers (788k, 39%) were mockups. Today the formula gives 996k and 50% for a 2M household bill.
+- Quick-pick amounts change with the customer type (households: the doc's 0.5–5 tr list).
+- `npm run prerender` now also writes the calculator's starting result (household, 2 million VND, south roof) into both pages. Run it after changing tariffs or the calculator constants.
+- The PPA note says only "from 15%". An "up to 30%" claim was left out because the client hasn't approved it.
+- Zalo block: heading kept, paragraph replaced with the doc's text.
+
+**Dự án tiêu biểu**
+- The One Piano card shows the case study's title instead of "125 triệu đồng".
+- CTA: "Muốn biết doanh nghiệp của bạn có thể tiết kiệm bao nhiêu?" / "Want to know how much your business could save?"
+- Only One Piano is approved, so the Everyhalf / Moon Suzu / Việt Thắng "coming soon" cards, and "Xem thêm khách hàng" on the detail page, are removed. Their CSS (`.soon`, `.morewrap`) stays for when more case studies are approved.
+- The content doc says "1,8 triệu đồng mỗi chi nhánh", but 10,470,733 ÷ 6 ≈ 1.745M, so the page keeps 1,7. Tell the doc's author.
+
+`GLOSSARY.md` (root, not published) holds the domain terms.

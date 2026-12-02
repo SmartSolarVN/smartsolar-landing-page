@@ -1,8 +1,8 @@
-// Writes the default tariff view (commercial customers, current prices) into the HTML of
-// gia-dien/ and en/electricity-prices/, so search engines and visitors without JavaScript
-// see the prices. gia-dien.js re-renders the same markup in the browser.
+// Writes the default tariff view (commercial customers, current prices) and the savings
+// calculator's starting result into the HTML of gia-dien/ and en/electricity-prices/, so search
+// engines and visitors without JavaScript see them. gia-dien.js re-renders the same text in the browser.
 //
-// Run after editing the tariff data (G) in gia-dien.js:  npm run prerender
+// Run after editing the tariff data (G) or the calculator constants in gia-dien.js:  npm run prerender
 
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -41,6 +41,11 @@ for (const [lang, page] of Object.entries(PAGES)) {
   html = setInner(html, "table", "tariffTable", t.table);
   html = setInner(html, "p", "tariffSrc", t.src);
   html = html.replace(/(<div id="tariffNotes">)[\s\S]*?(<\/div>\s*<p class="src")/, (_m, o, c) => o + t.notes + c);
+  const v = api.savingsView(api.CALC_DEFAULT);
+  for (const [tag, id, text] of [["small", "sYield", v.yld], ["span", "sSysLbl", v.sys], ["b", "sKwp", v.kwp], ["b", "sArea", v.area],
+    ["b", "sSave", v.save], ["b", "sPct", v.pct], ["p", "sNote", v.note], ["p", "sFine", v.fine]]) {
+    html = setInner(html, tag, id, text);
+  }
   await writeFile(path, html);
   console.log(`updated ${page}`);
 }

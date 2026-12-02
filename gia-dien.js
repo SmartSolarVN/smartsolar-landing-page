@@ -45,12 +45,12 @@
   };
   /* share of kWh by band: p=peak, o=off-peak, rest normal */
   var PROF = {
-    day: { p: .08, o: .05, vi: "Chủ yếu ban ngày", en: "Mostly daytime" },
-    dayEve: { p: .25, o: .08, vi: "Ban ngày và buổi tối", en: "Daytime and evening" },
-    h24: { p: .21, o: .25, vi: "Hoạt động 24/7", en: "Open 24/7" }
+    day: { p: .08, o: .05 },
+    dayEve: { p: .25, o: .08 },
+    h24: { p: .21, o: .25 }
   };
   /* Conservative on purpose: SmartSolar's discount starts at 15% (case studies show up to 30%). */
-  var PPA_DISC = .15, SOLAR_SHARE = .30, KWH_PER_KWP_MONTH = 120;
+  var PPA_DISC = .15;
   var GROUPS = ["residential", "commercial", "hotel", "manufacturing"];
   /* figures quoted in the text, derived from G so a tariff update keeps them right */
   var RES_MIN = G.residential.cur[0][1], RES_MAX = G.residential.cur[G.residential.cur.length - 1][1];
@@ -157,7 +157,89 @@
     return { title: title, table: h + "</tbody>", notes: notes, src: src };
   }
 
-  var API = { setLang: setLang, groupsHTML: groupsHTML, tariffParts: tariffParts, G: G };
+  /* ================= SAVINGS ESTIMATE =================
+     Bill is entered incl. VAT. The system is sized to cover SIZE_SHARE of monthly usage,
+     rounded up to whole PANEL_KWP panels. Yield: Global Solar Atlas for TP.HCM. */
+  var VAT = 1.08, SIZE_SHARE = .40, PANEL_KWP = .62, M2_PER_KWP = 6;
+  var YIELD_YEAR = 1310, ORIENT = { south: 1, ew: .88 };
+  /* Customer types in the savings calculator: a tariff group plus its voltage level (labels are in the HTML).
+     Households own the system (savings = the grid kWh it replaces, off the top tiers);
+     businesses buy the solar kWh from SmartSolar at PPA_DISC below the normal-hour price. */
+  var CTYPES = [
+    { id: "res", g: "residential" },
+    { id: "com_lv", g: "commercial", v: "lv" },
+    { id: "com_mv", g: "commercial", v: "mv" },
+    { id: "hotel", g: "hotel", v: "lv" },
+    { id: "mfg_lv", g: "manufacturing", v: "lv" },
+    { id: "mfg_mv", g: "manufacturing", v: "mv" }
+  ];
+  /* the calculator's starting state, also written into the HTML by `npm run prerender` */
+  var CALC_DEFAULT = { type: "res", orient: "south", unit: "vnd", amount: 2 };
+  function ctype(id) { for (var i = 0; i < CTYPES.length; i++) if (CTYPES[i].id === id) return CTYPES[i]; return CTYPES[0]; }
+  function savings(o) {
+    var t = ctype(o.type), owned = t.g === "residential", yieldM = YIELD_YEAR / 12 * ORIENT[o.orient], kwh, pre, share = SIZE_SHARE, day = 1, row, avg;
+    if (owned) {
+      var tiers = G.residential.cur;
+      if (o.unit === "kwh") { kwh = o.amount; pre = tierBill(tiers, kwh); } else { pre = o.amount / VAT; kwh = tierKwh(tiers, pre); }
+    } else {
+      var P = PROF[G[t.g].prof];
+      row = rowOf(t.g, t.v); avg = blend(row.cur, G[t.g].prof);
+      day = 1 - P.p - P.o; share = Math.min(SIZE_SHARE, day); /* solar can only replace daytime use */
+      if (o.unit === "kwh") { kwh = o.amount; pre = kwh * avg; } else { pre = o.amount / VAT; kwh = pre / avg; }
+    }
+    var panels = kwh > 0 ? Math.max(1, Math.ceil(kwh * share / (PANEL_KWP * yieldM))) : 0;
+    var kwp = panels * PANEL_KWP, gen = kwp * yieldM;
+    var save = owned ? (pre - tierBill(G.residential.cur, Math.max(0, kwh - gen))) * VAT : Math.min(gen, kwh * day) * row.cur[0] * PPA_DISC * VAT;
+    var bill = pre * VAT;
+    return { panels: panels, kwp: kwp, area: Math.round(kwp * M2_PER_KWP), monthKwh: kwh, bill: bill, save: save, pct: bill ? save / bill * 100 : 0, ppa: !owned };
+  }
+  /* Typed amount → number. Accepts "2,5" and "2.5"; a separator followed by exactly three digits,
+     or used more than once, groups thousands ("1.200", "1,200"); with both, the last one is the decimal point. */
+  function parseAmount(s) {
+    s = String(s).replace(/\s/g, "");
+    var dec = null, lc = s.lastIndexOf(","), ld = s.lastIndexOf(".");
+    if (lc >= 0 && ld >= 0) dec = lc > ld ? "," : ".";
+    else if (lc >= 0 || ld >= 0) {
+      var sep = lc >= 0 ? "," : ".", parts = s.split(sep);
+      if (parts.length === 2 && parts[1].length !== 3) dec = sep;
+    }
+    s = dec ? s.split(dec === "," ? "." : ",").join("").replace(dec, ".") : s.replace(/[.,]/g, "");
+    var n = parseFloat(s);
+    return isFinite(n) && n > 0 ? n : 0;
+  }
+  /* Calculator state ({type, orient, unit: "vnd" in million VND | "kwh", amount}) → savings() result */
+  function estimate(st) {
+    return savings({ type: st.type, orient: st.orient, unit: st.unit, amount: st.unit === "vnd" ? st.amount * 1e6 : st.amount });
+  }
+  function shortMoney(n) {
+    if (n >= 1e9) return tx(nf(n / 1e9, 2) + " tỷ", "VND " + nf(n / 1e9, 2) + "bn");
+    if (n >= 1e6) return tx(nf(n / 1e6, 2) + " triệu", "VND " + nf(n / 1e6, 2) + "M");
+    return tx(nf(Math.round(n / 1000)) + " nghìn", "VND " + nf(Math.round(n / 1000) * 1000));
+  }
+  /* Texts of the calculator's result panel (also used by the build). */
+  function savingsView(st) {
+    var r = estimate(st), y = YIELD_YEAR * ORIENT[st.orient], wp = nf(PANEL_KWP * 1000), empty = !r.panels;
+    var vat = nf(Math.round((VAT - 1) * 100)) + "%", disc = nf(PPA_DISC * 100) + "%";
+    return {
+      r: r,
+      yld: tx("Sản lượng ~" + nf(y) + " kWh/kWp/năm (≈ " + nf(y / 365, 1) + " kWh/kWp/ngày) · Global Solar Atlas",
+        "Estimated solar yield: ~" + nf(y) + " kWh/kWp/year (≈ " + nf(y / 365, 1) + " kWh/kWp/day) · Global Solar Atlas"),
+      sys: empty ? tx("Hệ đề xuất", "Recommended system") : tx("Hệ đề xuất · " + nf(r.panels) + " tấm " + wp + " Wp", "Recommended system · " + nf(r.panels) + " × " + wp + " Wp panels"),
+      kwp: empty ? "–" : nf(r.kwp, 2) + " kWp",
+      area: empty ? "–" : nf(r.area) + " m²",
+      save: empty ? "–" : shortMoney(r.save),
+      pct: empty ? "–" : nf(Math.round(r.pct)) + tx(" %", "%"),
+      note: ctype(st.type).g !== "residential"
+        ? tx("0 đồng vốn đầu tư: SmartSolar lắp đặt, sở hữu và bảo trì hệ thống; bạn mua điện mặt trời rẻ hơn từ " + disc + " so với giá EVN giờ bình thường.",
+          "Zero upfront investment: SmartSolar installs, owns and maintains the system, and you buy the solar power at " + disc + " or more below the EVN normal-hour price.")
+        : tx("Hệ thống thuộc sở hữu của bạn (mua hoặc trả góp trực tiếp với SmartSolar). Mỗi kWh điện mặt trời được trừ vào bậc giá cao nhất của hóa đơn. Chưa tính chi phí đầu tư.",
+          "You own the system (bought outright or in instalments directly with SmartSolar). Each solar kWh comes off the highest tier of your bill. Excludes the cost of the system."),
+      fine: tx("Ước tính: hệ thống phủ khoảng " + nf(SIZE_SHARE * 100) + "% lượng điện mỗi tháng, VAT " + vat + ", " + nf(M2_PER_KWP) + " m² mái cho mỗi kWp. Kết quả chỉ mang tính tham khảo.",
+        "Estimate: the system covers about " + nf(SIZE_SHARE * 100) + "% of your monthly usage, " + vat + " VAT, " + nf(M2_PER_KWP) + " m² of roof per kWp. For reference only.")
+    };
+  }
+
+  var API = { setLang: setLang, groupsHTML: groupsHTML, tariffParts: tariffParts, savings: savings, savingsView: savingsView, parseAmount: parseAmount, CALC_DEFAULT: CALC_DEFAULT, G: G };
   if (!root.document) {
     if (typeof module === "object" && module && module.exports) module.exports = API;
     root.GiaDien = API;
@@ -168,7 +250,6 @@
   var doc = root.document;
   setLang(doc.documentElement.lang);
   var $ = function (id) { return doc.getElementById(id); };
-  var reduceMotion = root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* Re-rendering a button list replaces the focused button; put focus back on its replacement. */
   function keepFocus(container, render) {
@@ -207,154 +288,107 @@
     });
   });
 
-  /* ----- quiz ----- */
-  var Q = { use: null, conn: null, hours: null, usage: null };
-  function opt(key, val, label) { return "<button type='button' class='opt' data-k='" + key + "' data-v='" + val + "' aria-pressed='" + (Q[key] === val) + "'>" + label + "</button>"; }
-  function renderQuiz() {
-    var h = "<div class='q'><p class='qt'><span class='qn'>1</span>" + tx("Bạn dùng điện cho mục đích gì?", "What do you use electricity for?") + "</p><div class='opts'>" +
-      opt("use", "residential", tx("Nhà ở, căn hộ", "Home or apartment")) + opt("use", "commercial", tx("Cửa hàng, văn phòng, nhà hàng", "Shop, office, restaurant")) +
-      opt("use", "hotel", tx("Khách sạn, resort, homestay", "Hotel, resort, homestay")) + opt("use", "manufacturing", tx("Nhà máy, xưởng sản xuất", "Factory or workshop")) + "</div></div>";
-    if (Q.use === "residential") {
-      h += "<div class='q'><p class='qt'><span class='qn'>2</span>" + tx("Mỗi tháng nhà bạn dùng khoảng bao nhiêu điện?", "Roughly how much power do you use a month?") + "</p><div class='opts'>" +
-        opt("usage", "50", tx("Dưới 100 kWh", "Under 100 kWh")) + opt("usage", "150", "100–200 kWh") + opt("usage", "300", "200–400 kWh") + opt("usage", "550", "400–700 kWh") + opt("usage", "900", tx("Trên 700 kWh", "Over 700 kWh")) + "</div></div>";
-    } else if (Q.use) {
-      h += "<div class='q'><p class='qt'><span class='qn'>2</span>" + tx("Cơ sở của bạn có trạm biến áp riêng không?", "Does your site have its own transformer?") + "</p><div class='opts'>" +
-        opt("conn", "mv", tx("Có, trạm biến áp riêng", "Yes, our own transformer")) +
-        (Q.use === "manufacturing" ? opt("conn", "hv", tx("Có, đấu nối 110 kV", "Yes, 110 kV connection")) : "") +
-        opt("conn", "lv", tx("Không, dùng lưới hạ thế", "No, low-voltage grid")) + opt("conn", "unsure", tx("Không chắc", "Not sure")) + "</div></div>";
-      h += "<div class='q'><p class='qt'><span class='qn'>3</span>" + tx("Bạn dùng điện chủ yếu khi nào?", "When do you use most of your power?") + "</p><div class='opts'>" +
-        opt("hours", "day", tx("Ban ngày", "Daytime")) + opt("hours", "dayEve", tx("Ban ngày và buổi tối", "Day and evening")) + opt("hours", "h24", "24/7") + "</div></div>";
-    }
-    var qs = $("quizQs");
-    keepFocus(qs, function () {
-      qs.innerHTML = h;
-      qs.querySelectorAll(".opt").forEach(function (b) {
-        b.addEventListener("click", function () {
-          var k = b.dataset.k;
-          if (k === "use" && Q.use !== b.dataset.v) { Q.conn = null; Q.hours = null; Q.usage = null; }
-          Q[k] = b.dataset.v; renderQuiz();
-        });
-      });
-    });
-    renderResult();
+  /* ----- savings calculator ----- */
+  /* quick-pick bill amounts in million VND, per tariff group */
+  var QUICK = {
+    residential: [.5, .8, 1, 1.5, 2, 2.5, 3, 4, 5],
+    commercial: [5, 10, 15, 20, 30, 50, 80, 100],
+    hotel: [20, 30, 50, 80, 100, 150, 200, 300],
+    manufacturing: [50, 100, 200, 300, 500, 800, 1000, 2000]
+  };
+  var BILL_DEF = { residential: 2, commercial: 20, hotel: 80, manufacturing: 300 };
+  var calcState = { type: CALC_DEFAULT.type, orient: CALC_DEFAULT.orient, unit: CALC_DEFAULT.unit, amount: CALC_DEFAULT.amount, touched: false };
+  var amtIn = $("sAmt");
+  function tariffGroup() { return ctype(calcState.type).g; }
+  function quickLabel(m) { var n = nf(m, m % 1 ? 1 : 0); return tx(n + " tr", n + "M"); }
+  function fmtAmt(v) { return calcState.unit === "kwh" ? nf(Math.round(v)) : nf(v, 2); }
+  function setPressed(sel, attr, val) {
+    doc.querySelectorAll(sel).forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset[attr] === val)); });
   }
-  function connId() { if (Q.conn === "unsure") return Q.use === "manufacturing" ? "mv" : "lv"; return Q.conn; }
-  function renderResult() {
-    var el = $("quizRes"), h;
-    var done = Q.use === "residential" ? !!Q.usage : (Q.use && Q.conn && Q.hours);
-    if (!done) { el.innerHTML = "<h3>" + tx("Giá điện của bạn", "Your electricity price") + "</h3><p class='res-empty'>" + tx("Trả lời các câu hỏi bên cạnh, kết quả sẽ hiện ở đây.", "Answer the questions and your result appears here.") + "</p>"; return; }
-    if (Q.use === "residential") {
-      var k = +Q.usage, cur = G.residential.cur, b = tierBill(cur, k), avg = b / k, marg = 0, tier = 1;
-      for (var i = 0; i < cur.length; i++) { if (k <= cur[i][0]) { marg = cur[i][1]; tier = i + 1; break; } }
-      h = "<h3>" + tx("Giá trung bình của bạn", "Your average price") + "</h3><div class='big'>" + nf(avg) + "</div><p class='cap'>" + unit() + tx(", chưa VAT, ở mức khoảng ", " excl. VAT, at about ") + nf(k) + " kWh" + tx("/tháng", "/month") + "</p>" +
-        "<div class='rates'><div class='rate'><span>" + tx("Bậc cao nhất bạn chạm tới", "Highest tier you reach") + "</span><b>" + tx("Bậc ", "Tier ") + tier + "</b></div><div class='rate'><span>" + tx("Giá kWh cuối cùng", "Price of your last kWh") + "</span><b>" + nf(marg) + "</b></div><div class='rate'><span>" + tx("Tiền điện ước tính", "Estimated bill") + "</span><b>" + money(b) + "</b></div></div>" +
-        "<p class='tip-line'>" + tx("Mỗi kWh bạn tiết kiệm được tính theo giá bậc cao nhất, nên điện mặt trời giúp giảm phần đắt nhất của hóa đơn.", "Every kWh you save comes off your highest tier, so solar cuts the most expensive part of your bill first.") + "</p>";
-    } else {
-      var cid = connId(), r = rowOf(Q.use, cid === "hv" && Q.use !== "manufacturing" ? "mv" : cid).cur, avg2 = blend(r, Q.hours);
-      h = "<h3>" + L(GN[Q.use]) + " · " + voltLabel(Q.use, cid) + "</h3><div class='big'>" + nf(avg2) + "</div><p class='cap'>" + unit() + tx(", giá trung bình ước tính theo giờ hoạt động của bạn (chưa VAT)", ", estimated average for your operating hours (excl. VAT)") + "</p>" +
-        "<div class='rates'><div class='rate'><span>" + tx("Thấp điểm", "Off-peak") + "</span><b>" + nf(r[1]) + "</b></div><div class='rate'><span>" + tx("Bình thường", "Normal") + "</span><b>" + nf(r[0]) + "</b></div><div class='rate'><span>" + tx("Cao điểm", "Peak") + "</span><b>" + nf(r[2]) + "</b></div></div>";
-      if (Q.use === "hotel") h += "<p class='tip-line'>" + tx("Từ 01/11/2026 khách sạn trả giá điện bằng giá sản xuất, thấp hơn khoảng " + hotelDrop() + " so với trước.", "From 1 Nov 2026 hotels pay the manufacturing rate, about " + hotelDrop() + " less than before.") + "</p>";
-      if (Q.conn === "unsure") h += "<p class='tip-line'>" + tx("Chưa chắc cấp điện áp? Xem dòng “Cấp điện áp” trên hóa đơn tiền điện.", "Not sure of your voltage? Check the voltage line on your electricity bill.") + "</p>";
-      h += "<p class='tip-line'>" + (Q.hours === "day" ? tx("Bạn dùng điện chủ yếu ban ngày, đúng lúc điện mặt trời áp mái phát điện. Đây là trường hợp tiết kiệm tốt nhất.", "You use most power in daytime, exactly when rooftop solar produces. That’s the best case for savings.") :
-        Q.hours === "dayEve" ? tx("Phần lớn chi phí của bạn rơi vào giờ cao điểm buổi tối. Điện mặt trời kết hợp pin lưu trữ giúp giảm phần này.", "A large share of your cost falls in the evening peak. Solar paired with battery storage can cut it.") :
-        tx("Điện mặt trời phủ phần tiêu thụ ban ngày; ban đêm bạn đã được hưởng giá thấp điểm.", "Solar covers your daytime load; at night you already get off-peak rates.")) + "</p>" +
-        "<p class='tip-line'>" + tx("Nếu bạn dùng công tơ 1 giá, mọi kWh được tính theo giá giờ bình thường.", "On a single-rate meter, every kWh is charged at the normal-hour price.") + "</p>";
-    }
-    h += "<button type='button' class='btn' id='toCalc'>" + tx("Tính hóa đơn của tôi", "Calculate my bill") + "</button>";
-    el.innerHTML = h;
-    $("toCalc").addEventListener("click", function () {
-      cg = Q.use; fillCalcGroups(); fillCalcDetails(); setDefaultBill();
-      if (Q.use !== "residential") {
-        var cid2 = connId(); if (cid2 === "hv" && Q.use !== "manufacturing") cid2 = "mv";
-        $("cVolt").value = cid2; $("cProf").value = Q.hours;
-      } else {
-        var vat = 1 + (+$("cVat").value) / 100; billTouched = true;
-        setBill(Math.round(tierBill(G.residential.cur, +Q.usage) * vat / 1000) * 1000);
-      }
-      calc();
-      $("tinh-hoa-don").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
-      $("calcOut").focus({ preventScroll: true });
-    });
+  /* the one place the unit changes: toggle, input suffix and keyboard follow it */
+  function setUnit(u) {
+    calcState.unit = u; setPressed("#sUnit button", "u", u);
+    $("sAmtUnit").textContent = u === "kwh" ? "kWh" : tx("triệu đ", "million VND");
+    amtIn.inputMode = u === "kwh" ? "numeric" : "decimal";
   }
-
-  /* ----- calculator ----- */
-  var cg = "commercial", billTouched = false;
-  var BILL_DEF = { residential: 1500000, commercial: 20000000, hotel: 80000000, manufacturing: 300000000 };
-  var billIn = $("bill");
-  function setBill(n) { billIn.value = nf(n); lastDigits = String(n); }
-  function setDefaultBill() { if (!billTouched) setBill(BILL_DEF[cg]); }
-  function fillCalcGroups() {
-    var el = $("calcGroup");
+  function setAmount(v) { calcState.amount = v; amtIn.value = v ? fmtAmt(v) : ""; }
+  function renderQuick() {
+    var el = $("sQuick");
     keepFocus(el, function () {
-      el.innerHTML = [["residential", tx("Hộ gia đình", "Household")], ["commercial", tx("Kinh doanh", "Commercial")], ["hotel", tx("Khách sạn", "Hotel")], ["manufacturing", tx("Nhà máy", "Factory")]]
-        .map(function (o) { return "<button type='button' class='opt' data-v='" + o[0] + "' aria-pressed='" + (cg === o[0]) + "'>" + o[1] + "</button>"; }).join("");
-      el.querySelectorAll(".opt").forEach(function (b) {
-        b.addEventListener("click", function () { cg = b.dataset.v; fillCalcGroups(); fillCalcDetails(); setDefaultBill(); calc(); });
+      el.innerHTML = QUICK[tariffGroup()].map(function (m) { return "<button type='button' class='chip' data-v='" + m + "' aria-pressed='false'>" + quickLabel(m) + "</button>"; }).join("");
+      el.querySelectorAll(".chip").forEach(function (b) {
+        b.addEventListener("click", function () { calcState.touched = true; setUnit("vnd"); setAmount(+b.dataset.v); update(); });
       });
     });
   }
-  function fillCalcDetails() {
-    var res = cg === "residential";
-    $("fVoltWrap").hidden = res; $("fProfWrap").hidden = res;
-    if (res) return;
-    var g = G[cg], v = $("cVolt"), p = $("cProf");
-    v.innerHTML = g.rows.map(function (r) { return "<option value='" + r.id + "'>" + voltLabel(cg, r.id) + (r.id === g.def ? tx(" (phổ biến)", " (most common)") : "") + "</option>"; }).join("");
-    v.value = g.def;
-    p.innerHTML = Object.keys(PROF).map(function (k) { return "<option value='" + k + "'>" + L(PROF[k]) + (k === g.prof ? tx(" (phổ biến)", " (most common)") : "") + "</option>"; }).join("");
-    p.value = g.prof;
+  function update() {
+    var v = savingsView(calcState);
+    $("sYield").textContent = v.yld; $("sSysLbl").textContent = v.sys;
+    $("sKwp").textContent = v.kwp; $("sArea").textContent = v.area; $("sSave").textContent = v.save; $("sPct").textContent = v.pct;
+    $("sNote").textContent = v.note; $("sFine").textContent = v.fine;
+    var mil = calcState.unit === "vnd";
+    doc.querySelectorAll("#sQuick .chip").forEach(function (b) { b.setAttribute("aria-pressed", String(mil && Math.abs(calcState.amount - +b.dataset.v) < 1e-9)); });
   }
-  function parseBill() { return +billIn.value.replace(/[^\d]/g, "") || 0; }
-  function calc() {
-    var vat = 1 + (+$("cVat").value) / 100, pre = parseBill() / vat, kwh, avg, oldBill, save, kwp, saveNote, title;
-    if (!pre) {
-      ["oKwh", "oAvg", "oYear", "oOld", "oSave"].forEach(function (id) { $(id).textContent = "–"; });
-      $("oSaveNote").textContent = "";
-      return;
-    }
-    if (cg === "residential") {
-      var g = G.residential; kwh = tierKwh(g.cur, pre); avg = kwh ? pre / kwh : 0; oldBill = tierBill(g.y2025, kwh);
-      save = (pre - tierBill(g.cur, kwh * (1 - SOLAR_SHARE))) * 12; kwp = kwh * SOLAR_SHARE / KWH_PER_KWP_MONTH;
-      title = tx("Tiết kiệm mỗi năm với điện mặt trời", "Annual savings with solar");
-      saveNote = tx("Hệ thống khoảng " + nf(kwp, 1) + " kWp, phủ khoảng 30% lượng điện của bạn. Phần tiết kiệm được tính từ các bậc giá cao nhất.", "A system of about " + nf(kwp, 1) + " kWp covering around 30% of your usage. Savings come off your highest tiers.");
-    } else {
-      var vid = $("cVolt").value || G[cg].def, pid = $("cProf").value || G[cg].prof, row = rowOf(cg, vid);
-      avg = blend(row.cur, pid); kwh = avg ? pre / avg : 0; oldBill = kwh * blend(row.y2025, pid);
-      var P = PROF[pid], share = Math.min(SOLAR_SHARE, 1 - P.p - P.o);
-      save = kwh * share * row.cur[0] * PPA_DISC * 12; kwp = kwh * share / KWH_PER_KWP_MONTH;
-      title = tx("Tiết kiệm mỗi năm với SmartSolar, từ", "Annual savings with SmartSolar, from");
-      saveNote = tx("Hệ thống khoảng " + nf(kwp, 0) + " kWp, không cần vốn đầu tư. SmartSolar lắp đặt, sở hữu và bảo trì; bạn mua điện mặt trời rẻ hơn từ 15% so với giá EVN.", "A system of about " + nf(kwp, 0) + " kWp with no upfront capital. SmartSolar installs, owns and maintains it; you buy the solar power at 15% or more below the EVN price.");
-    }
-    $("oKwh").textContent = nf(Math.round(kwh)) + " kWh";
-    $("oAvg").textContent = nf(avg) + " " + unit();
-    $("oYear").textContent = money(pre * 12 * vat);
-    $("oOldLbl").textContent = tx("Cùng lượng điện theo giá 05/2025", "Same usage at May 2025 prices");
-    var c = chg(pre, oldBill);
-    $("oOld").innerHTML = money(oldBill * vat) + tx("/tháng", "/month") + " <span class='" + c.cls + "'>(" + tx("nay ", "now ") + c.s + ")</span>";
-    $("sTitle").textContent = title;
-    $("oSave").textContent = money(save * vat);
-    $("oSaveNote").textContent = saveNote;
-  }
-  var lastDigits = "";
-  function digitsOf(s) { return s.replace(/[^\d]/g, ""); }
-  billIn.addEventListener("input", function (e) {
-    billTouched = true;
-    var raw = billIn.value, caret = billIn.selectionStart == null ? raw.length : billIn.selectionStart;
-    var digits = digitsOf(raw), left = digitsOf(raw.slice(0, caret)).length;
-    /* Backspace/Delete on a thousands separator: remove the neighbouring digit instead */
-    if (digits === lastDigits && e.inputType === "deleteContentBackward" && left > 0) {
-      digits = digits.slice(0, left - 1) + digits.slice(left); left -= 1;
-    } else if (digits === lastDigits && e.inputType === "deleteContentForward") {
-      digits = digits.slice(0, left) + digits.slice(left + 1);
-    }
-    digits = digits.replace(/^0+(?=\d)/, "");
-    lastDigits = digits;
-    billIn.value = digits ? nf(+digits) : "";
-    var pos = 0, seen = 0, v = billIn.value;
-    while (pos < v.length && seen < left) { if (/\d/.test(v[pos])) seen++; pos++; }
-    try { billIn.setSelectionRange(pos, pos); } catch (err) { /* not focused */ }
-    calc();
+  doc.querySelectorAll("#sType button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var before = tariffGroup(); calcState.type = b.dataset.t; setPressed("#sType button", "t", calcState.type);
+      if (tariffGroup() !== before) {
+        if (!calcState.touched) { setUnit("vnd"); setAmount(BILL_DEF[tariffGroup()]); }
+        renderQuick();
+      }
+      update();
+    });
   });
-  ["cVolt", "cProf", "cVat"].forEach(function (id) { $(id).addEventListener("change", calc); });
+  doc.querySelectorAll("#sOrient button").forEach(function (b) {
+    b.addEventListener("click", function () { calcState.orient = b.dataset.o; setPressed("#sOrient button", "o", calcState.orient); update(); });
+  });
+  /* switching units converts the current value so the result doesn't jump */
+  doc.querySelectorAll("#sUnit button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (b.dataset.u === calcState.unit) return;
+      var r = calcState.amount ? estimate(calcState) : null;
+      calcState.touched = true; setUnit(b.dataset.u);
+      setAmount(r ? (calcState.unit === "kwh" ? Math.round(r.monthKwh) : Math.round(r.bill / 1e4) / 100) : 0);
+      update();
+    });
+  });
+  amtIn.addEventListener("input", function () { calcState.touched = true; calcState.amount = parseAmount(amtIn.value); update(); });
+  amtIn.addEventListener("blur", function () { if (calcState.amount) amtIn.value = fmtAmt(calcState.amount); });
+  /* ----- section tabs: sticky under the fixed site header, highlight the section in view ----- */
+  var tabs = doc.querySelector(".gd .tabs"), bar = doc.querySelector(".gd .tabs-bar");
+  var links = tabs ? Array.prototype.slice.call(tabs.querySelectorAll("a")) : [];
+  var targets = links.map(function (a) { return $(a.getAttribute("href").slice(1)); });
+  var header = doc.querySelector("body > section");
+  var stickTop = 0;
+  /* Bottom of the header's white box. On phones the box stacks the logo row above the collapsible
+     menu, so measure the logo row: an open (or not yet hidden) menu must not push the tabs down. */
+  function headerBottom() {
+    var box = header && header.querySelector("[class*='bg-[#ffffff]']");
+    if (!box) return header ? header.getBoundingClientRect().bottom : 0;
+    var cs = root.getComputedStyle(box);
+    if (cs.flexDirection !== "column" || !box.firstElementChild) return box.getBoundingClientRect().bottom;
+    return box.firstElementChild.getBoundingClientRect().bottom + parseFloat(cs.paddingBottom || 0);
+  }
+  function measure() {
+    stickTop = Math.max(0, Math.round(headerBottom()));
+    doc.documentElement.style.setProperty("--gd-stick", stickTop + "px");
+    doc.documentElement.style.scrollPaddingTop = (stickTop + (bar ? bar.offsetHeight : 0) + 16) + "px";
+  }
+  var active = -1;
+  function spy() {
+    var line = stickTop + (bar ? bar.offsetHeight : 0) + 24, i = 0;
+    for (var k = 0; k < targets.length; k++) if (targets[k] && targets[k].getBoundingClientRect().top <= line) i = k;
+    /* at the very bottom the last section may never reach the line */
+    if (root.innerHeight + root.scrollY >= doc.documentElement.scrollHeight - 2) i = targets.length - 1;
+    if (i === active) return;
+    active = i;
+    links.forEach(function (a, k) { if (k === i) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+    /* keep the highlighted tab visible in the sideways-scrolling row on phones, without scrolling the page */
+    var a = links[i];
+    if (a && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = a.offsetLeft - (tabs.clientWidth - a.offsetWidth) / 2;
+  }
+  var spyRaf = 0;
+  root.addEventListener("scroll", function () { cancelAnimationFrame(spyRaf); spyRaf = requestAnimationFrame(spy); }, { passive: true });
 
   /* ----- day strip: drawn at the container's real width so labels stay 11px on phones ----- */
   var period = "new", SVGNS = "http://www.w3.org/2000/svg";
@@ -391,11 +425,12 @@
   var lastW = 0, raf = 0;
   root.addEventListener("resize", function () {
     cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(function () { var w = $("dayStrip").parentNode.clientWidth; if (w !== lastW) { lastW = w; drawDay(); } });
+    raf = requestAnimationFrame(function () { measure(); active = -1; spy(); var w = $("dayStrip").parentNode.clientWidth; if (w !== lastW) { lastW = w; drawDay(); } });
   });
 
   /* ----- start ----- */
-  setBill(BILL_DEF[cg]);
-  renderGroups(); renderTariff(); renderQuiz(); fillCalcGroups(); fillCalcDetails(); calc(); drawDay();
+  setAmount(calcState.amount);
+  renderGroups(); renderTariff(); renderQuick(); update(); drawDay();
+  measure(); spy();
   lastW = $("dayStrip").parentNode.clientWidth;
 })(typeof window !== "undefined" ? window : globalThis);
