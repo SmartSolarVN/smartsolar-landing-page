@@ -25,3 +25,34 @@
      one click away under "Giá điện" / "Electricity prices") */
   section:first-of-type :is(a[href$="#tinh-tiet-kiem"], a[href$="#savings"]) { display: none !important; }
 }
+
+/* Homepage "Resource center": the export's inline Tailwind is missing these utilities, so the
+   cards touched each other and the heading. Define them here (values as the class names say). */
+.gap-\[48px\] { gap: 48px; }
+.mt-\[72px\] { margin-top: 72px; }
+.mt-\[8px\] { margin-top: 8px; }
+.pt-\[160px\] { padding-top: 160px; }
+.m-0 { margin: 0; }
+.mt-\[0px\] { margin-top: 0; }
+.mb-\[0px\] { margin-bottom: 0; }
+.ml-\[0px\] { margin-left: 0; }
+.mr-\[0px\] { margin-right: 0; }
+.hover\:bg-\[white\]\/10:hover { background-color: rgb(255 255 255 / 0.1); }
+@media (max-width: 1023px) {
+  .gap-\[48px\] { gap: 40px; }
+  .mt-\[72px\] { margin-top: 48px; }
+}
+/* The card photos come in different shapes (one square, the rest 3:2): crop them all to 3:2
+   so the titles line up. */
+[data-layer-id="7i2yvrui5"] img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+
+/* Contact page: office map (OpenStreetMap embed) with a Google Maps button on top. */
+.map-embed { position: relative; }
+.map-embed iframe { display: block; width: 100%; height: 100%; border: 0; }
+.map-embed .map-gmaps {
+  position: absolute; right: 16px; bottom: 16px; padding: 10px 16px; border-radius: 10px;
+  background: #fff; color: #000; font-size: 15px; font-weight: 500; text-decoration: none;
+  box-shadow: 0 1px 3px rgb(0 0 0 / .2), 0 4px 12px rgb(0 0 0 / .12);
+}
+.map-embed .map-gmaps:hover { background: #f4f4f5; }
+.map-embed .map-gmaps:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
