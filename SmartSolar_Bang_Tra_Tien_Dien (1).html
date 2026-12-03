@@ -1,0 +1,395 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SmartSolar Bảng Tra Tiền Điện</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<style>
+/* Layout: one tool column — controls on top, result card, then the printed-style lookup table, tariffs and assumptions folded below. */
+:root{
+  --bg:#f5f6f2; --surface:#ffffff; --ink:#15232b; --muted:#5b6b72; --line:#dfe3dc;
+  --sun:#f2b705; --sun-ink:#4a3700; --sun-soft:#fdf3cf; --teal:#0f5c63; --good:#2f7d4a;
+  --f-body:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-num:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10181c; --surface:#172228; --ink:#e7ede9; --muted:#9aaaa6; --line:#2a383e;
+  --sun:#f5c32c; --sun-ink:#1d1600; --sun-soft:#2f2a12; --teal:#6cc3c4; --good:#6fc98d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10181c; --surface:#172228; --ink:#e7ede9; --muted:#9aaaa6; --line:#2a383e;
+  --sun:#f5c32c; --sun-ink:#1d1600; --sun-soft:#2f2a12; --teal:#6cc3c4; --good:#6fc98d; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+.wrap{max-width:980px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:20px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-family:var(--f-num);font-weight:700;font-size:30px;line-height:1.1;margin:0;text-wrap:balance}
+h1 span{background:linear-gradient(transparent 62%,var(--sun) 62%);padding:0 2px}
+.sub{color:var(--muted);font-size:13px;margin:4px 0 0}
+h2{font-family:var(--f-num);font-size:21px;margin:0;font-weight:700}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:14px;min-width:0}
+label.l{display:block;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:inherit;font-size:13.5px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:7px 12px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.seg button:focus-visible,select:focus-visible,input:focus-visible,.btn:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:640px){.row{grid-template-columns:1fr}}
+select,input[type=number],input[type=text]{font:inherit;width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.amount{display:flex;gap:8px;align-items:stretch}
+.amount input{font-family:var(--f-num);font-size:26px;font-weight:600;padding:6px 12px;font-variant-numeric:tabular-nums}
+.unit{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}
+.unit button{font:inherit;font-size:13px;border:0;background:var(--bg);color:var(--muted);padding:0 12px;cursor:pointer}
+.unit button[aria-pressed="true"]{background:var(--sun);color:var(--sun-ink);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{font:inherit;font-size:12.5px;border:1px dashed var(--line);background:transparent;color:var(--muted);padding:3px 10px;border-radius:6px;cursor:pointer}
+.chips button:hover{color:var(--ink);border-color:var(--muted)}
+.hint{font-size:12.5px;color:var(--muted);margin:6px 0 0}
+/* result */
+.result{background:var(--sun-soft);border:1px solid var(--sun);border-radius:10px;padding:18px;display:grid;gap:14px}
+.big{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media (max-width:720px){.big{grid-template-columns:1fr 1fr}}
+.k b{display:block;font-family:var(--f-num);font-size:30px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
+.k b small{font-size:16px;font-weight:600;margin-left:3px}
+.k span{font-size:12.5px;color:var(--muted)}
+.k.hl b{color:var(--good)}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 16px;border-top:1px solid var(--sun);padding-top:12px;font-size:13.5px}
+@media (max-width:720px){.facts{grid-template-columns:1fr}}
+.facts div{display:flex;justify-content:space-between;gap:10px}
+.facts dt{color:var(--muted)} .facts dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{font:inherit;font-size:14px;font-weight:600;border:0;border-radius:8px;padding:9px 16px;cursor:pointer;background:var(--ink);color:var(--surface)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+#copyMsg{font-size:13px;color:var(--good)}
+#pitch{width:100%;box-sizing:border-box;font:inherit;font-size:13px;min-height:110px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);padding:10px}
+/* table */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{padding:8px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:600;background:var(--bg);position:sticky;top:0}
+th:first-child,td:first-child{text-align:left}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--sun-soft)}
+tbody tr.on{background:var(--sun-soft);box-shadow:inset 3px 0 0 var(--sun)}
+td.bill{font-family:var(--f-num);font-size:16px;font-weight:700}
+td.save{color:var(--good);font-weight:600}
+.tnote{font-size:12.5px;color:var(--muted);margin:0}
+details{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+details>summary{cursor:pointer;font-family:var(--f-num);font-size:19px;font-weight:700}
+details[open]>summary{margin-bottom:12px}
+.small{font-size:13.5px}
+.small table{font-size:13px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:640px){.grid3{grid-template-columns:1fr}}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
+footer{font-size:12px;color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){.k b{transition:color .2s}}
+</style>
+
+<div class="wrap">
+<header>
+  <div>
+    <h1>Bảng tra <span>tiền điện → hệ điện mặt trời</span></h1>
+    <p class="sub">SmartSolar · cho team sale · số ước tính để trả lời nhanh, chốt bằng khảo sát và Project Calculator</p>
+  </div>
+</header>
+
+<section class="panel" aria-label="Tính nhanh">
+  <div>
+    <label class="l">Loại khách hàng</label>
+    <div class="seg" id="segBtns"></div>
+  </div>
+  <div class="row">
+    <div>
+      <label class="l" for="prov">Khu vực lắp đặt</label>
+      <select id="prov"></select>
+      <div class="seg" id="roofBtns" style="margin-top:8px" role="group" aria-label="Hướng mái">
+        <button type="button" data-k="s" aria-pressed="true">Mái hướng Nam</button>
+        <button type="button" data-k="ew" aria-pressed="false">Mái Đông – Tây</button>
+      </div>
+      <p class="hint" id="provHint"></p>
+    </div>
+    <div id="profWrap">
+      <label class="l">Giờ dùng điện chính</label>
+      <div class="seg" id="profBtns"></div>
+      <p class="hint" id="profHint"></p>
+      <label class="l" style="margin-top:12px">Khung giờ trên hoá đơn khách</label>
+      <div class="seg" id="schedBtns"></div>
+      <p class="hint" id="schedHint"></p>
+    </div>
+  </div>
+  <div>
+    <label class="l" for="amt" id="amtLabel">Tiền điện mỗi tháng (đã gồm VAT)</label>
+    <div class="amount">
+      <input id="amt" type="text" inputmode="numeric" autocomplete="off">
+      <div class="unit" role="group" aria-label="Đơn vị">
+        <button type="button" id="uTr" aria-pressed="true">triệu đ</button>
+        <button type="button" id="uKwh" aria-pressed="false">kWh</button>
+      </div>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+</section>
+
+<section class="result" aria-live="polite">
+  <div class="big">
+    <div class="k"><b id="rKwp">–</b><span id="rKwpS">Hệ đề xuất</span></div>
+    <div class="k"><b id="rRoof">–</b><span>Diện tích mái cần</span></div>
+    <div class="k hl"><b id="rSave">–</b><span>Tiết kiệm mỗi tháng</span></div>
+    <div class="k"><b id="rPct">–</b><span>Giảm tiền điện</span></div>
+  </div>
+  <dl class="facts" id="facts"></dl>
+  <div class="actions">
+    <button class="btn" id="copyBtn" type="button">Chép tin nhắn gửi khách</button>
+    <span id="copyMsg"></span>
+  </div>
+  <textarea id="pitch" readonly aria-label="Tin nhắn gửi khách"></textarea>
+</section>
+
+<section class="panel">
+  <div>
+    <h2 id="tblTitle">Bảng tra</h2>
+    <p class="tnote" id="tblSub"></p>
+  </div>
+  <div class="tbl"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+  <p class="tnote">Bấm vào một dòng để xem chi tiết và chép tin nhắn cho khách.</p>
+</section>
+
+<details>
+  <summary>Biểu giá EVN đang dùng để tính</summary>
+  <div class="small" id="tariffBox"></div>
+</details>
+
+<details>
+  <summary>Giả định & chỉnh thông số</summary>
+  <div class="small" style="display:grid;gap:14px">
+    <div class="grid3">
+      <div><label class="l" for="sVat">VAT tiền điện (%)</label><input id="sVat" type="number" step="1" value="8"></div>
+      <div><label class="l" for="sW">Công suất tấm pin (Wp)</label><input id="sW" type="number" step="5" value="620"></div>
+      <div><label class="l" for="sM2">Diện tích mái / kWp (m²)</label><input id="sM2" type="number" step="0.5" value="6"></div>
+    </div>
+    <div class="grid3">
+      <div><label class="l" for="sCover">PV / điện tiêu thụ (%)</label><input id="sCover" type="number" step="5"></div>
+      <div><label class="l" for="sSelf">Tỷ lệ tự dùng (%)</label><input id="sSelf" type="number" step="5"></div>
+      <div><label class="l" for="sY">Sản lượng riêng (kWh/kWp/năm)</label><input id="sY" type="number" step="10"></div>
+    </div>
+    <div class="grid3">
+      <div><label class="l" for="sK">Hệ số trừ thêm so với Atlas (%)</label><input id="sK" type="number" step="1" value="97"></div>
+    </div>
+    <p class="hint" style="margin:0">Hai ô "PV / điện tiêu thụ" và "Tự dùng" đổi theo loại khách và giờ dùng điện; ô sản lượng riêng đổi theo tỉnh và hướng mái. Sửa tay thì giữ đến khi đổi lựa chọn. <button class="btn ghost" id="resetBtn" type="button" style="padding:4px 10px;font-size:12.5px">Về mặc định</button></p>
+    <div id="assumeBox"></div>
+  </div>
+</details>
+
+<footer>Giá chưa gồm VAT theo QĐ 2892/QĐ-BCT (31/10/2026, áp dụng từ 01/11/2026); khung giờ theo QĐ 963/QĐ-BCT. Sản lượng theo Global Solar Atlas, sai số khoảng ±5%; phải xem mái thực tế và mô phỏng trước khi báo giá. Cập nhật 30/11/2026.</footer>
+</div>
+
+<script>
+(function(){
+/* ---------- data ---------- */
+// QĐ 2892/QĐ-BCT (31/10/2026, áp dụng từ 01/11/2026) – đ/kWh chưa VAT
+const TOU={b1:{n:3089,o:1880,p:5313},b2:{n:2829,o:1577,p:4924},h1:{n:1966,o:1274,p:3586},p1:{n:1966,o:1274,p:3586},p3:{n:1814,o:1166,p:3348}};
+const TIERS=[[100,1901],[100,2289],[200,2894],[300,3456],[Infinity,3844]];
+const TIER_LBL=['0–100','101–200','201–400','401–700','701 trở lên'];
+const SEGS=[
+ {k:'hh',name:'Hộ gia đình',full:'Sinh hoạt – hộ gia đình (5 bậc)'},
+ {k:'b1',name:'Kinh doanh hạ áp',full:'Kinh doanh khác – hạ áp (đến 1 kV)'},
+ {k:'b2',name:'Kinh doanh trung áp',full:'Kinh doanh khác – trung áp (trên 1 kV đến 35 kV)'},
+ {k:'h1',name:'Khách sạn, lưu trú',full:'Cơ sở lưu trú du lịch – hạ áp (đến 1 kV)'},
+ {k:'p1',name:'Sản xuất hạ áp',full:'Sản xuất – hạ áp (đến 1 kV)'},
+ {k:'p3',name:'Sản xuất trung áp 22 kV',full:'Sản xuất – trung áp (trên 1 kV đến 35 kV, gồm 22 kV)'}
+]
+// Mẫu phụ tải lấy từ Project Calculator (factory1/office, factory2/fnb, factory3/hotel, home), mô phỏng 365 ngày với PV:
+// sh = tỷ trọng điện tiêu thụ theo khung giờ [bình thường, cao điểm, thấp điểm]; sp = phần điện PV tự dùng rơi vào giờ cao điểm
+// cover = PV/tiêu thụ sao cho tự dùng ≈ self
+const PROF={
+ day:{name:'Ban ngày',desc:'1 ca, văn phòng, shop đóng cửa tối',sh:{new:[.85,.08,.07],old:[.70,.23,.07]},sp:{new:.005,old:.23},cover:.45,self:.90},
+ mix:{name:'Ngày + tối',desc:'2 ca, F&B, cửa hàng mở tới 22h',sh:{new:[.67,.26,.07],old:[.65,.27,.08]},sp:{new:.005,old:.23},cover:.40,self:.88},
+ h24:{name:'24/7',desc:'3 ca, khách sạn, kho lạnh',sh:{new:[.58,.20,.22],old:[.58,.20,.22]},sp:{new:.005,old:.22},cover:.30,self:.92}
+};
+const HH={cover:.30,self:.78};
+const SCHED={new:{name:'Từ 01/11/2026',desc:'Cao điểm 17h30–22h30 (T2–T7), thấp điểm 0h–6h, còn lại bình thường'},old:{name:'Cũ (công tơ chưa cài lại)',desc:'Cao điểm 9h30–11h30 và 17h–20h (T2–T7), thấp điểm 22h–4h'}};
+// Global Solar Atlas (Solargis, dữ liệu đến 2025), mô hình "mái nhà nhỏ", nghiêng 10°: [hướng Nam, TB Đông–Tây, hệ số 12 tháng so với TB tháng]
+const GSA={"Hà Nội":[1041,1012,[0.66,0.7,0.88,0.99,1.24,1.22,1.24,1.18,1.1,1.04,0.93,0.8]],"Hải Phòng":[1078,1047,[0.69,0.68,0.82,0.98,1.21,1.21,1.27,1.16,1.09,1.1,0.96,0.81]],"Hải Dương":[1054,1025,[0.66,0.68,0.83,0.97,1.24,1.22,1.26,1.18,1.12,1.07,0.93,0.81]],"Quảng Ninh":[1049,1030,[0.69,0.66,0.76,0.95,1.24,1.21,1.28,1.17,1.13,1.13,0.96,0.81]],"Bắc Ninh":[1052,1022,[0.65,0.7,0.83,0.97,1.23,1.21,1.28,1.2,1.13,1.07,0.94,0.8]],"Bắc Giang":[1057,1027,[0.65,0.68,0.81,0.96,1.23,1.2,1.28,1.2,1.15,1.09,0.94,0.79]],"Hưng Yên":[1054,1027,[0.65,0.69,0.87,0.99,1.28,1.26,1.28,1.18,1.09,1.02,0.91,0.79]],"Thái Bình":[1074,1047,[0.64,0.68,0.86,1.01,1.28,1.27,1.31,1.17,1.08,1.02,0.89,0.77]],"Hà Nam":[1062,1034,[0.66,0.71,0.87,0.99,1.28,1.27,1.27,1.18,1.07,1.01,0.9,0.78]],"Nam Định":[1066,1039,[0.64,0.71,0.87,1.01,1.31,1.27,1.29,1.17,1.07,1,0.89,0.78]],"Ninh Bình":[1078,1051,[0.66,0.72,0.89,1,1.3,1.28,1.29,1.17,1.07,0.97,0.88,0.77]],"Vĩnh Phúc":[1050,1020,[0.65,0.71,0.88,1.02,1.26,1.22,1.26,1.21,1.11,1.04,0.9,0.75]],"Phú Thọ":[1048,1018,[0.65,0.7,0.88,1.02,1.26,1.24,1.26,1.23,1.11,1.03,0.9,0.74]],"Hòa Bình":[1059,1029,[0.68,0.75,0.9,1.02,1.27,1.24,1.24,1.18,1.07,0.97,0.91,0.78]],"Thái Nguyên":[1030,999,[0.64,0.68,0.82,0.97,1.2,1.19,1.28,1.23,1.17,1.1,0.93,0.78]],"Bắc Kạn":[1016,989,[0.65,0.71,0.8,0.96,1.22,1.18,1.28,1.26,1.17,1.07,0.92,0.78]],"Tuyên Quang":[1022,992,[0.63,0.69,0.85,0.97,1.26,1.22,1.28,1.27,1.15,1.03,0.9,0.73]],"Hà Giang":[990,954,[0.62,0.7,0.84,1.03,1.26,1.15,1.28,1.33,1.19,0.99,0.88,0.72]],"Lào Cai":[1032,1006,[0.66,0.76,0.91,1.09,1.29,1.15,1.22,1.24,1.14,0.95,0.88,0.7]],"Yên Bái":[989,960,[0.64,0.7,0.89,0.97,1.21,1.21,1.29,1.27,1.18,1.03,0.9,0.72]],"Cao Bằng":[1011,979,[0.64,0.74,0.84,1.02,1.21,1.14,1.27,1.28,1.16,1.02,0.9,0.77]],"Lạng Sơn":[1041,1008,[0.67,0.69,0.82,0.97,1.19,1.18,1.27,1.21,1.14,1.1,0.95,0.82]],"Sơn La":[1216,1165,[0.82,0.92,1.04,1.1,1.19,0.99,1.04,1.05,1.05,1.02,0.96,0.85]],"Điện Biên":[1225,1170,[0.91,1.02,1.08,1.11,1.21,0.93,0.94,0.95,1,1,0.97,0.89]],"Lai Châu":[1177,1122,[0.87,0.99,1.11,1.18,1.21,0.86,0.95,1,0.99,0.99,0.99,0.87]],"Thanh Hóa":[1117,1091,[0.64,0.72,0.9,1.04,1.32,1.3,1.31,1.18,1.04,0.95,0.85,0.74]],"Nghệ An":[1096,1077,[0.62,0.72,0.92,1.11,1.38,1.36,1.36,1.27,1.08,0.84,0.73,0.61]],"Hà Tĩnh":[1097,1079,[0.62,0.71,0.92,1.13,1.38,1.38,1.37,1.29,1.1,0.84,0.71,0.56]],"Quảng Bình":[1181,1161,[0.66,0.76,0.97,1.15,1.36,1.3,1.28,1.24,1.12,0.85,0.72,0.58]],"Quảng Trị":[1168,1150,[0.65,0.78,0.98,1.16,1.35,1.33,1.28,1.25,1.13,0.85,0.72,0.53]],"Huế":[1224,1204,[0.67,0.84,1.02,1.15,1.31,1.28,1.25,1.24,1.11,0.85,0.73,0.56]],"Đà Nẵng":[1341,1316,[0.71,0.88,1.09,1.21,1.31,1.21,1.19,1.19,1.07,0.86,0.72,0.57]],"Quảng Nam":[1334,1313,[0.67,0.87,1.12,1.21,1.3,1.21,1.2,1.21,1.08,0.85,0.69,0.57]],"Quảng Ngãi":[1366,1343,[0.69,0.88,1.13,1.19,1.27,1.19,1.19,1.19,1.07,0.88,0.71,0.6]],"Bình Định":[1426,1404,[0.77,0.93,1.18,1.22,1.25,1.11,1.1,1.14,1.06,0.9,0.71,0.64]],"Phú Yên":[1451,1427,[0.8,0.95,1.2,1.22,1.22,1.08,1.06,1.13,1.05,0.9,0.74,0.66]],"Khánh Hòa":[1482,1459,[0.83,0.96,1.18,1.19,1.17,1.07,1.05,1.15,1.04,0.93,0.74,0.67]],"Ninh Thuận":[1583,1551,[0.98,1.03,1.17,1.14,1.09,0.99,0.99,1.08,0.98,0.92,0.79,0.84]],"Bình Thuận":[1557,1520,[1.03,1.09,1.22,1.14,1.06,0.91,0.9,0.99,0.93,0.96,0.89,0.9]],"Kon Tum":[1478,1424,[1.14,1.13,1.22,1.15,1.06,0.88,0.82,0.85,0.84,0.93,0.93,1.04]],"Gia Lai":[1429,1379,[1.13,1.14,1.24,1.14,1.06,0.9,0.83,0.85,0.84,0.93,0.92,1.02]],"Đắk Lắk":[1434,1396,[1.05,1.12,1.25,1.17,1.08,0.95,0.89,0.95,0.9,0.94,0.85,0.88]],"Đắk Nông":[1445,1400,[1.15,1.15,1.22,1.13,1.04,0.87,0.81,0.86,0.81,0.96,0.96,1.05]],"Lâm Đồng":[1453,1413,[1.11,1.16,1.26,1.11,1.02,0.9,0.86,0.92,0.87,0.92,0.88,0.98]],"TP. Hồ Chí Minh":[1383,1351,[1.05,1.09,1.23,1.11,0.99,0.89,0.9,0.96,0.89,0.95,0.96,0.97]],"Bình Dương":[1391,1359,[1.05,1.07,1.17,1.06,1,0.92,0.91,0.98,0.89,0.97,0.97,1]],"Bà Rịa – Vũng Tàu":[1460,1426,[1.04,1.11,1.25,1.13,1.02,0.89,0.9,0.97,0.9,0.95,0.93,0.92]],"Đồng Nai":[1378,1345,[1.06,1.09,1.2,1.08,0.98,0.91,0.9,0.98,0.87,0.97,0.97,1]],"Bình Phước":[1437,1397,[1.09,1.08,1.19,1.09,1.04,0.9,0.88,0.93,0.84,0.97,0.97,1.04]],"Tây Ninh":[1461,1424,[1.05,1.05,1.17,1.06,1.02,0.94,0.93,0.98,0.88,0.95,0.96,1.03]],"Long An":[1399,1368,[1.05,1.1,1.24,1.1,0.98,0.89,0.91,0.97,0.89,0.94,0.95,0.97]],"Tiền Giang":[1395,1365,[1.03,1.1,1.25,1.14,0.99,0.88,0.9,0.98,0.89,0.95,0.94,0.95]],"Đồng Tháp":[1392,1361,[1.04,1.07,1.21,1.1,0.99,0.89,0.9,0.97,0.89,0.96,0.97,1.02]],"Bến Tre":[1386,1357,[1.04,1.1,1.24,1.13,0.98,0.87,0.9,0.98,0.9,0.94,0.94,0.95]],"Vĩnh Long":[1374,1346,[1.05,1.08,1.21,1.13,1,0.88,0.91,0.99,0.89,0.93,0.94,0.99]],"Trà Vinh":[1390,1360,[1.04,1.11,1.26,1.15,1,0.87,0.87,0.95,0.87,0.96,0.95,0.96]],"Cần Thơ":[1356,1327,[1.06,1.09,1.23,1.13,0.98,0.88,0.88,0.96,0.88,0.96,0.95,1]],"Hậu Giang":[1335,1307,[1.06,1.11,1.24,1.14,0.98,0.86,0.85,0.94,0.86,0.97,0.97,1.01]],"Sóc Trăng":[1350,1323,[1.05,1.11,1.25,1.13,0.98,0.87,0.87,0.98,0.89,0.96,0.94,0.97]],"An Giang":[1388,1357,[1.06,1.05,1.19,1.12,0.99,0.89,0.89,0.97,0.89,0.94,0.96,1.03]],"Kiên Giang":[1376,1345,[1.07,1.06,1.17,1.1,0.98,0.89,0.88,0.98,0.87,0.97,0.97,1.04]],"Bạc Liêu":[1374,1348,[1.03,1.11,1.28,1.2,1.01,0.86,0.85,0.96,0.87,0.96,0.92,0.95]],"Cà Mau":[1326,1302,[1.05,1.1,1.29,1.19,0.98,0.86,0.85,0.94,0.88,0.95,0.93,0.98]]};
+// [tên tỉnh (cũ), tỉnh mới sau 01/07/2025]
+const PROV=[
+ ['Miền Bắc',[['Hà Nội',''],['Hải Phòng',''],['Hải Dương','Hải Phòng'],['Quảng Ninh',''],['Bắc Ninh',''],['Bắc Giang','Bắc Ninh'],['Hưng Yên',''],['Thái Bình','Hưng Yên'],['Hà Nam','Ninh Bình'],['Nam Định','Ninh Bình'],['Ninh Bình',''],['Vĩnh Phúc','Phú Thọ'],['Phú Thọ',''],['Hòa Bình','Phú Thọ'],['Thái Nguyên',''],['Bắc Kạn','Thái Nguyên'],['Tuyên Quang',''],['Hà Giang','Tuyên Quang'],['Lào Cai',''],['Yên Bái','Lào Cai'],['Cao Bằng',''],['Lạng Sơn',''],['Sơn La',''],['Điện Biên',''],['Lai Châu','']]],
+ ['Bắc Trung Bộ',[['Thanh Hóa',''],['Nghệ An',''],['Hà Tĩnh',''],['Quảng Bình','Quảng Trị'],['Quảng Trị',''],['Huế','']]],
+ ['Nam Trung Bộ',[['Đà Nẵng',''],['Quảng Nam','Đà Nẵng'],['Quảng Ngãi',''],['Bình Định','Gia Lai'],['Phú Yên','Đắk Lắk'],['Khánh Hòa',''],['Ninh Thuận','Khánh Hòa'],['Bình Thuận','Lâm Đồng']]],
+ ['Tây Nguyên',[['Kon Tum','Quảng Ngãi'],['Gia Lai',''],['Đắk Lắk',''],['Đắk Nông','Lâm Đồng'],['Lâm Đồng','']]],
+ ['Đông Nam Bộ',[['TP. Hồ Chí Minh',''],['Bình Dương','TP.HCM'],['Bà Rịa – Vũng Tàu','TP.HCM'],['Đồng Nai',''],['Bình Phước','Đồng Nai'],['Tây Ninh','']]],
+ ['Tây Nam Bộ',[['Long An','Tây Ninh'],['Tiền Giang','Đồng Tháp'],['Đồng Tháp',''],['Bến Tre','Vĩnh Long'],['Vĩnh Long',''],['Trà Vinh','Vĩnh Long'],['Cần Thơ',''],['Hậu Giang','Cần Thơ'],['Sóc Trăng','Cần Thơ'],['An Giang',''],['Kiên Giang','An Giang'],['Bạc Liêu','Cà Mau'],['Cà Mau','']]]
+];
+const ROWS={hh:[.5,.8,1,1.5,2,2.5,3,4,5,6,8,10],b1:[3,5,8,10,15,20,30,40,50,70,100],b2:[30,50,80,100,150,200,300,500],h1:[5,10,20,30,50,80,100,150,200],
+ p1:[10,20,30,50,80,100,150,200,300],p3:[50,100,150,200,300,500,800,1000,1500]};
+const KWH_ROWS={hh:[150,200,300,400,500,700,1000,1500,2000],b1:[1000,2000,3000,5000,8000,10000,15000,20000,30000],b2:[10000,20000,30000,50000,80000,100000,150000],h1:[2000,3000,5000,10000,20000,30000,50000],
+ p1:[5000,10000,20000,30000,50000,80000,100000],p3:[30000,50000,100000,200000,300000,500000,800000]};
+
+/* ---------- state ---------- */
+const $=id=>document.getElementById(id);
+const st={seg:'hh',prof:'day',prov:'TP. Hồ Chí Minh',roof:'s',sched:'new',unit:'tr',amt:{hh:2,b1:15,b2:150,h1:30,p1:50,p3:300},ov:{}};
+try{const s=JSON.parse(localStorage.getItem('ss-bangtra')||'null');if(s){const am=Object.assign({},st.amt,s.amt||{});Object.assign(st,s,{ov:{},sched:'new',amt:am});if(s.seg==='p2')st.seg='p3';if(!SEGS.some(x=>x.k===st.seg))st.seg='hh'}}catch(e){}
+function save(){try{localStorage.setItem('ss-bangtra',JSON.stringify({seg:st.seg,prof:st.prof,prov:st.prov,roof:st.roof,sched:st.sched,unit:st.unit,amt:st.amt}))}catch(e){}}
+
+const NF=new Intl.NumberFormat('vi-VN');
+const nf=(x,d=0)=>isFinite(x)?x.toLocaleString('vi-VN',{maximumFractionDigits:d,minimumFractionDigits:d}):'–';
+function money(v){ // VND → "1,25 tr" / "1,2 tỷ"
+  const a=Math.abs(v);
+  if(a>=1e9)return nf(v/1e9,2)+' tỷ';
+  if(a>=1e6)return nf(v/1e6,a>=1e8?0:a>=1e7?1:2)+' tr';
+  return nf(Math.round(v/1000))+' nghìn';
+}
+const provInfo=()=>{for(const [,l] of PROV)for(const p of l)if(p[0]===st.prov)return p;return PROV[4][1][0]};
+const atlasY=()=>{const g=GSA[st.prov]||GSA['TP. Hồ Chí Minh'];return g[st.roof==='ew'?1:0]};
+const monthF=()=>(GSA[st.prov]||GSA['TP. Hồ Chí Minh'])[2];
+
+/* ---------- calc ---------- */
+const vat=()=>num('sVat',8)/100;
+function num(id,d){const x=parseFloat($(id).value);return isFinite(x)?x:d}
+function tierBill(E){let b=0,r=Math.max(0,E);for(const [w,p] of TIERS){const q=Math.min(r,w);b+=q*p;r-=q;if(r<=0)break}return b}
+function tierInv(B){let acc=0,cum=0;for(const [w,p] of TIERS){const cost=w*p;if(B<=cum+cost)return acc+(B-cum)/p;cum+=cost;acc+=w}return acc}
+const SMALL_KWH=2000; // dưới 2.000 kWh/tháng & không có TBA riêng ≥25 kVA: tính 1 giá (giá giờ bình thường) – TT 60/2025
+function avgPrice(seg){const t=TOU[seg],s=PROF[st.prof].sh[st.sched];return s[0]*t.n+s[1]*t.p+s[2]*t.o}
+function selfPrice(seg,flat){const t=TOU[seg];if(flat)return t.n;const sp=PROF[st.prof].sp[st.sched];return (1-sp)*t.n+sp*t.p}
+function params(){
+  const isH=st.seg==='hh',d=isH?HH:PROF[st.prof];
+  return {cover:(st.ov.cover??d.cover*100)/100,self:(st.ov.self??d.self*100)/100,Y:st.ov.Y??Math.round(atlasY()*num('sK',97)/100)};
+}
+function calc(val,unit,seg){
+  seg=seg||st.seg;const V=vat(),P=params(),W=num('sW',620),m2=num('sM2',6),isH=seg==='hh';
+  let E,bill,flat=false;
+  if(unit==='tr'){bill=val*1e6;const pre=bill/(1+V);
+    if(isH)E=tierInv(pre);else{const Ef=pre/TOU[seg].n;if(Ef<SMALL_KWH){E=Ef;flat=true}else E=pre/avgPrice(seg)}}
+  else{E=val;if(isH)bill=tierBill(E)*(1+V);else{flat=E<SMALL_KWH;bill=E*(flat?TOU[seg].n:avgPrice(seg))*(1+V)}}
+  const kwpRaw=E*12*P.cover/P.Y;
+  let panels=Math.max(isH?4:2,Math.round(kwpRaw*1000/W));if(isH&&panels%2)panels++;
+  const kwp=panels*W/1000,pvM=kwp*P.Y/12,self=Math.min(pvM*P.self,E*.95);
+  const sav=isH?(tierBill(E)-tierBill(E-self))*(1+V):self*selfPrice(seg,flat)*(1+V);
+  const inv=kwp/1.2;
+  return {E,bill,kwp,panels,roof:kwp*m2,pvM,self,exp:pvM-self,sav,pct:sav/bill,inv,avg:bill/(1+V)/E,Y:P.Y,flat};
+}
+
+/* ---------- UI build ---------- */
+function buildSeg(){
+  $('segBtns').innerHTML=SEGS.map(s=>`<button type="button" data-k="${s.k}" aria-pressed="${s.k===st.seg}">${s.name}</button>`).join('');
+  $('profBtns').innerHTML=Object.entries(PROF).map(([k,p])=>`<button type="button" data-k="${k}" aria-pressed="${k===st.prof}">${p.name}</button>`).join('');
+  $('schedBtns').innerHTML=Object.entries(SCHED).map(([k,p])=>`<button type="button" data-k="${k}" aria-pressed="${k===st.sched}">${p.name}</button>`).join('');
+  $('roofBtns').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===st.roof));
+}
+$('schedBtns').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.sched=b.dataset.k;buildSeg();render(true)};
+$('roofBtns').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.roof=b.dataset.k;st.ov.Y=undefined;buildSeg();render(true)};
+$('segBtns').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.seg=b.dataset.k;if(st.seg==='h1')st.prof='h24';st.ov.cover=st.ov.self=undefined;buildSeg();render(true)};
+$('profBtns').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.prof=b.dataset.k;st.ov.cover=st.ov.self=undefined;buildSeg();render(true)};
+$('prov').innerHTML=PROV.map(([g,l])=>`<optgroup label="${g}">`+l.map(p=>`<option value="${p[0]}">${p[0]}${p[1]?' → '+p[1]:''}</option>`).join('')+'</optgroup>').join('');
+$('prov').onchange=()=>{st.prov=$('prov').value;st.ov.Y=undefined;render(true)};
+function setUnit(u){st.unit=u;$('uTr').setAttribute('aria-pressed',u==='tr');$('uKwh').setAttribute('aria-pressed',u==='kwh');
+  $('amtLabel').textContent=u==='tr'?'Tiền điện mỗi tháng (đã gồm VAT)':'Điện tiêu thụ mỗi tháng';}
+$('uTr').onclick=()=>{const r=curCalc();setUnit('tr');st.amt[st.seg]=+(r.bill/1e6).toFixed(2);render(true)};
+$('uKwh').onclick=()=>{const r=curCalc();setUnit('kwh');st.amt[st.seg]=Math.round(r.E);render(true)};
+function parseAmt(){const s=$('amt').value.replace(/\s/g,'');let x;
+  if(st.unit==='kwh')x=parseFloat(s.replace(/\./g,'').replace(',','.'));
+  else{x=parseFloat(s.replace(/\./g,'').replace(',','.'));if(x>=10000)x=x/1e6} // gõ 3500000 hay 3,5 đều hiểu
+  return isFinite(x)&&x>0?x:null}
+$('amt').oninput=()=>{const x=parseAmt();if(x){st.amt[st.seg]=x;render(false)}};
+$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.amt[st.seg]=+b.dataset.v;render(true)};
+$('sK').oninput=()=>{st.ov.Y=undefined;render(false)};
+['sVat','sW','sM2'].forEach(id=>$(id).oninput=()=>render(false));
+$('sCover').oninput=()=>{st.ov.cover=num('sCover');render(false)};
+$('sSelf').oninput=()=>{st.ov.self=num('sSelf');render(false)};
+$('sY').oninput=()=>{st.ov.Y=num('sY');render(false)};
+$('resetBtn').onclick=()=>{st.ov={};$('sVat').value=8;$('sW').value=620;$('sM2').value=6;$('sK').value=97;render(true)};
+function curCalc(){return calc(st.amt[st.seg],st.unit)}
+
+/* ---------- render ---------- */
+function render(syncInput){
+  const isH=st.seg==='hh',pi=provInfo(),P=params(),seg=SEGS.find(s=>s.k===st.seg);
+  $('prov').value=st.prov;$('profWrap').hidden=isH;setUnit(st.unit);
+  $('profHint').textContent=isH?'':PROF[st.prof].desc;
+  $('schedHint').textContent=SCHED[st.sched].desc;
+  const mf=monthF(),MN=['T1','T2','T3','T4','T5','T6','T7','T8','T9','T10','T11','T12'];
+  const iLo=mf.indexOf(Math.min(...mf)),iHi=mf.indexOf(Math.max(...mf));
+  $('provHint').innerHTML=`Sản lượng ~<b>${nf(P.Y)}</b> kWh/kWp/năm (≈ ${nf(P.Y/365,1)} kWh/kWp/ngày) · Global Solar Atlas`+(pi[1]?` · nay thuộc ${pi[1]}`:'');
+  if(document.activeElement!==$('sCover'))$('sCover').value=Math.round(P.cover*100);
+  if(document.activeElement!==$('sSelf'))$('sSelf').value=Math.round(P.self*100);
+  if(document.activeElement!==$('sY'))$('sY').value=P.Y;
+  const a=st.amt[st.seg];
+  if(syncInput)$('amt').value=st.unit==='tr'?nf(a,2):nf(a);
+  const chipVals=st.unit==='tr'?ROWS[st.seg]:KWH_ROWS[st.seg];
+  $('chips').innerHTML=chipVals.slice(0,9).map(v=>`<button type="button" data-v="${v}">${st.unit==='tr'?(v>=1000?nf(v/1000,1)+' tỷ':nf(v,1)+' tr'):nf(v)+' kWh'}</button>`).join('');
+  const r=calc(a,st.unit);
+  $('rKwp').innerHTML=nf(r.kwp,r.kwp<20?2:1)+'<small>kWp</small>';
+  $('rKwpS').textContent=`Hệ đề xuất · ${nf(r.panels)} tấm ${num('sW',620)} Wp`;
+  $('rRoof').innerHTML=nf(r.roof)+'<small>m²</small>';
+  $('rSave').innerHTML=money(r.sav).replace(/ (tr|tỷ|nghìn)$/,'<small>$1</small>');
+  $('rPct').innerHTML=nf(r.pct*100)+'<small>%</small>';
+  const lo=r.pvM*mf[iLo],hi=r.pvM*mf[iHi];
+  const invTxt=isH?(r.inv<=8?`~${nf(Math.max(3,Math.ceil(r.inv)))} kW, 1 pha`:`~${nf(Math.ceil(r.inv))} kW, 3 pha`):`~${nf(Math.ceil(r.inv))} kW AC`;
+  const rows=[
+   ['Tiền điện hiện tại',money(r.bill)+'/tháng'],
+   ['Điện tiêu thụ',nf(r.E)+' kWh/tháng'],
+   ['Giá bình quân (trước VAT)',nf(r.avg)+' đ/kWh'+(r.flat?' (1 giá)':'')],
+   ['Điện mặt trời phát',`${nf(r.pvM)} kWh/tháng`],
+   [`Tháng thấp / cao (${MN[iLo]} / ${MN[iHi]})`,`${nf(lo)} / ${nf(hi)} kWh`],
+   ['Khách tự dùng',`${nf(r.self)} kWh (${nf(r.self/r.E*100)}% nhu cầu)`],
+   ['Điện dư',`${nf(r.exp)} kWh/tháng`],
+   ['Inverter tham khảo',invTxt],
+   ['Tiết kiệm mỗi năm',money(r.sav*12)]
+  ];
+  $('facts').innerHTML=rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  $('pitch').value=
+`Anh/chị đang trả khoảng ${money(r.bill)} tiền điện/tháng (~${nf(Math.round(r.E/10)*10)} kWh).
+Tại ${st.prov}, SmartSolar đề xuất hệ điện mặt trời ${nf(r.kwp,1)} kWp (${r.panels} tấm ${num('sW',620)} Wp), cần khoảng ${nf(Math.ceil(r.roof/5)*5)} m² mái.
+Hệ phát trung bình ~${nf(Math.round(r.pvM/10)*10)} kWh/tháng, giúp giảm khoảng ${money(r.sav)}/tháng (~${nf(r.pct*100)}% hoá đơn), tương đương ~${money(r.sav*12)}/năm.
+Đây là số ước tính; SmartSolar sẽ khảo sát mái và tính chi tiết theo hoá đơn thực tế để báo chính xác.`;
+  renderTable(r);renderTariff();renderAssume();save();
+}
+function renderTable(cur){
+  const seg=SEGS.find(s=>s.k===st.seg),isH=st.seg==='hh',W=num('sW',620);
+  $('tblTitle').textContent=`Bảng tra – ${seg.name} – ${st.prov}`;
+  $('tblSub').textContent=(isH?'Giá sinh hoạt 5 bậc':`${seg.full}, giờ dùng điện: ${PROF[st.prof].name.toLowerCase()}, khung giờ ${SCHED[st.sched].name.toLowerCase()}`)+` · ${st.roof==='ew'?'mái Đông–Tây':'mái hướng Nam'} · VAT ${nf(num('sVat',8))}% · tấm ${W} Wp · ${nf(params().Y)} kWh/kWp/năm`;
+  $('tbl').tHead.innerHTML='<tr><th>Tiền điện/tháng</th><th>kWh/tháng</th><th>Hệ đề xuất</th><th>Số tấm</th><th>Mái cần</th><th>PV kWh/tháng</th><th>Tiết kiệm/tháng</th><th>Giảm</th></tr>';
+  const vals=ROWS[st.seg];
+  $('tbl').tBodies[0].innerHTML=vals.map(v=>{const r=calc(v,'tr');
+    const on=Math.abs(cur.bill-r.bill)<1000;
+    return `<tr data-v="${v}" class="${on?'on':''}"><td class="bill">${money(r.bill)}</td><td>${nf(Math.round(r.E/10)*10)}</td><td><b>${nf(r.kwp,r.kwp<20?2:1)} kWp</b></td><td>${nf(r.panels)}</td><td>${nf(r.roof)} m²</td><td>${nf(Math.round(r.pvM/10)*10)}</td><td class="save">${money(isH?r.sav*0.2:r.sav)}</td><td>${nf(r.pct*100)}%</td></tr>`}).join('');
+}
+$('tbl').tBodies[0].onclick=e=>{const tr=e.target.closest('tr');if(!tr)return;setUnit('tr');st.unit='tr';st.amt[st.seg]=+tr.dataset.v;render(true);
+  document.querySelector('.result').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})};
+function renderTariff(){
+  const V=num('sVat',8)/100;
+  const t1=`<p><b>Sinh hoạt – 5 bậc</b> <span class="tag">QĐ 2892/QĐ-BCT, từ 01/11/2026</span></p>
+  <div class="tbl"><table><thead><tr><th>Bậc (kWh)</th><th>Trước VAT</th><th>Gồm VAT ${nf(V*100)}%</th></tr></thead><tbody>${TIERS.map((t,i)=>`<tr><td>${i+1}. ${TIER_LBL[i]}</td><td>${nf(t[1])}</td><td>${nf(t[1]*(1+V))}</td></tr>`).join('')}</tbody></table></div>`;
+  const t2=`<p><b>Kinh doanh & sản xuất – theo khung giờ</b> <span class="tag">đ/kWh, trước VAT</span></p>
+  <div class="tbl"><table><thead><tr><th>Loại</th><th>Bình thường</th><th>Thấp điểm</th><th>Cao điểm</th></tr></thead><tbody>${SEGS.filter(s=>s.k!=='hh').map(s=>{const t=TOU[s.k];return `<tr><td>${s.full}</td><td>${nf(t.n)}</td><td>${nf(t.o)}</td><td>${nf(t.p)}</td></tr>`}).join('')}</tbody></table></div>
+  <p class="hint">Cơ sở lưu trú du lịch trung áp dùng chung giá với sản xuất trung áp. Biểu mới không còn các cấp 6 kV, 22 kV, 110 kV: khách 22 kV nay thuộc nhóm trung áp (trên 1 kV đến 35 kV).</p>
+  <p><b>Khung giờ từ 01/11/2026</b> (QĐ 963/QĐ-BCT): thứ 2 – thứ 7 cao điểm 17h30–22h30, thấp điểm 0h–6h, bình thường 6h–17h30 và 22h30–24h; Chủ nhật không có cao điểm. Điện mặt trời gần như rơi trọn vào giờ bình thường. Theo Thông tư 60/2025, điện lực có tối đa 90 ngày để cài lại công tơ, công tơ chưa cài lại vẫn tính theo khung cũ (cao điểm 9h30–11h30 và 17h–20h). Nếu hoá đơn của khách còn khung cũ thì chọn nút "Cũ": khoảng 22–23% điện mặt trời tự dùng rơi vào cao điểm buổi sáng nên tiết kiệm cao hơn.</p>
+  <p><b>Khách nhỏ tính 1 giá.</b> Giá 3 khung giờ chỉ bắt buộc với khách có trạm biến áp riêng từ 25 kVA hoặc dùng trung bình từ 2.000 kWh/tháng (3 tháng liền). Dưới mức này trang tự tính theo 1 giá (giá giờ bình thường).</p>
+  <p class="hint">Giá bán lẻ bình quân mới 2.159,90 đ/kWh, giảm 2% so với trước. VAT 8% áp dụng đến hết 31/12/2026; từ 2027 nếu không gia hạn thì đổi ô VAT thành 10%.</p>`;
+  $('tariffBox').innerHTML=t1+t2;
+}
+function renderAssume(){
+  const pr=Object.values(PROF).map(p=>{const a=p.sh.new,b=p.sh.old;return `<tr><td>${p.name}</td><td>${p.desc}</td><td>${nf(a[0]*100)} / ${nf(a[1]*100)} / ${nf(a[2]*100)}</td><td>${nf(b[0]*100)} / ${nf(b[1]*100)} / ${nf(b[2]*100)}</td><td>${nf(p.cover*100)}%</td><td>${nf(p.self*100)}%</td></tr>`}).join('');
+  $('assumeBox').innerHTML=`<p><b>Cách tính</b></p>
+  <ol style="margin:0;padding-left:20px;display:grid;gap:4px">
+   <li>Tiền điện (gồm VAT) → bỏ VAT → kWh/tháng. Hộ gia đình: tính ngược theo 5 bậc. Kinh doanh / sản xuất: chia cho giá bình quân theo tỷ trọng 3 khung giờ ở bảng dưới (khách dưới 2.000 kWh/tháng: 1 giá).</li>
+   <li>Sản lượng riêng = số liệu Global Solar Atlas (mô hình mái nhà nhỏ, nghiêng 10°, hướng Nam hoặc trung bình Đông–Tây) × ${nf(num('sK',97))}% để trừ thêm bụi bẩn, bóng che nhẹ và suy giảm năm đầu.</li>
+   <li>Quy mô hệ = kWh/tháng × 12 × (PV / điện tiêu thụ) ÷ sản lượng riêng, làm tròn theo số tấm (hộ gia đình: số tấm chẵn, tối thiểu 4 tấm).</li>
+   <li>Điện tự dùng = điện PV phát × tỷ lệ tự dùng. Điện dư không tính tiền (giá mua điện dư chưa chốt).</li>
+   <li>Tiết kiệm: hộ gia đình trừ vào các bậc cao nhất trước; kinh doanh / sản xuất nhân giá của giờ PV phát (bình thường, và một phần cao điểm nếu khung cũ); đã gồm VAT.</li>
+   <li>Diện tích mái = kWp × 6 m² (mái tôn, đã tính lối đi, khoảng lùi). Mái bằng bê tông có khung nghiêng cần khoảng 8–10 m²/kWp.</li>
+  </ol>
+  <p><b>Mức phủ mặc định</b> – mô phỏng 365 ngày với các mẫu phụ tải trong Project Calculator; "PV / tiêu thụ" chọn sao cho khách tự dùng được ~90% (hộ gia đình ~78%).</p>
+  <div class="tbl"><table><thead><tr><th>Giờ dùng điện</th><th>Mẫu phụ tải</th><th>Khung mới BT / CĐ / TĐ (%)</th><th>Khung cũ BT / CĐ / TĐ (%)</th><th>PV / tiêu thụ</th><th>Tự dùng</th></tr></thead><tbody>
+  <tr><td>Hộ gia đình</td><td>Hộ gia đình, dùng nhiều buổi tối</td><td colspan="2">bậc thang</td><td>${nf(HH.cover*100)}%</td><td>${nf(HH.self*100)}%</td></tr>${pr}</tbody></table></div>
+  <p class="hint">Nếu khách cho biết dùng điện ban ngày nhiều hơn mẫu (ví dụ nhà có máy lạnh chạy cả ngày), tăng "PV / điện tiêu thụ". Tỉnh ghi "→" là tên tỉnh mới sau sáp nhập 01/07/2025; sản lượng tính tại tỉnh lỵ cũ vì tỉnh mới trải rộng nhiều vùng nắng khác nhau.</p>
+  <p><b>Nguồn</b></p>
+  <ul style="margin:0;padding-left:20px;display:grid;gap:3px">
+   <li><a href="https://globalsolaratlas.info" target="_blank" rel="noopener">Global Solar Atlas</a> (World Bank / ESMAP, dữ liệu Solargis đến 2025) – sản lượng 63 tỉnh, lấy ngày 23/10/2026.</li>
+   <li>QĐ 2892/QĐ-BCT (31/10/2026, áp dụng từ 01/11/2026) – biểu giá, theo <a href="https://www.evn.com.vn/d/vi-VN/news/EVN-thong-tin-ve-viec-thuc-hien-chinh-sach-gia-dien-tu-ngay-1112026-60-3557-510202" target="_blank" rel="noopener">EVN 04/11/2026</a> và <a href="https://baochinhphu.vn/chi-tiet-bieu-gia-ban-le-dien-moi-ap-dung-tu-ngay-1-11-2026-102261104104434646.htm" target="_blank" rel="noopener">Báo Chính phủ 04/11/2026</a>; QĐ 963/QĐ-BCT (22/04/2026) – khung giờ; Thông tư 60/2025/TT-BCT – đối tượng áp giá 3 khung giờ, 90 ngày cài lại công tơ.</li>
+   <li>SmartSolar Calculation Methodology – mẫu phụ tải và tổn thất mặc định.</li>
+  </ul>`;
+}
+buildSeg();render(true);
+$('copyBtn').onclick=()=>{const t=$('pitch').value;const ok=()=>{$('copyMsg').textContent='Đã chép. Dán vào Zalo cho khách.';setTimeout(()=>$('copyMsg').textContent='',3000)};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok,()=>{$('pitch').select();$('copyMsg').textContent='Đã chọn sẵn đoạn tin, nhấn Ctrl+C để chép.'})}
+  else{$('pitch').select();$('copyMsg').textContent='Đã chọn sẵn đoạn tin, nhấn Ctrl+C để chép.'}};
+})();
+</script>
+</html>

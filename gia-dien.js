@@ -162,6 +162,10 @@
      rounded up to whole PANEL_KWP panels. Yield: Global Solar Atlas for TP.HCM. */
   var VAT = 1.08, SIZE_SHARE = .40, PANEL_KWP = .62, M2_PER_KWP = 6;
   var YIELD_YEAR = 1310, ORIENT = { south: 1, ew: .88 };
+  /* Households follow the sales lookup table (SmartSolar_Bang_Tra_Tien_Dien): Global Solar Atlas TP.HCM × 97%,
+     PV sized to RES_COVER of usage (even panel count, min 4), RES_SELF of it used on site, and the
+     savings shown are RES_SAVE_FACTOR of the tier difference. The % reduction stays on the unscaled savings, as in the table. */
+  var RES_YIELD = { south: 1342, ew: 1310 }, RES_COVER = .30, RES_SELF = .78, RES_SAVE_FACTOR = .2;
   /* Customer types in the savings calculator: a tariff group plus its voltage level (labels are in the HTML).
      Households own the system (savings = the grid kWh it replaces, off the top tiers);
      businesses buy the solar kWh from SmartSolar at PPA_DISC below the normal-hour price. */
@@ -187,11 +191,18 @@
       day = 1 - P.p - P.o; share = Math.min(SIZE_SHARE, day); /* solar can only replace daytime use */
       if (o.unit === "kwh") { kwh = o.amount; pre = kwh * avg; } else { pre = o.amount / VAT; kwh = pre / avg; }
     }
+    var bill = pre * VAT;
+    if (owned) {
+      var yRes = RES_YIELD[o.orient], panels = 0;
+      if (kwh > 0) { panels = Math.max(4, Math.round(kwh * 12 * RES_COVER / yRes / PANEL_KWP)); if (panels % 2) panels++; }
+      var kwpR = panels * PANEL_KWP, used = Math.min(kwpR * yRes / 12 * RES_SELF, kwh * .95);
+      var full = (pre - tierBill(G.residential.cur, Math.max(0, kwh - used))) * VAT;
+      return { panels: panels, kwp: kwpR, area: Math.round(kwpR * M2_PER_KWP), monthKwh: kwh, bill: bill, save: full * RES_SAVE_FACTOR, pct: bill ? full / bill * 100 : 0, ppa: false };
+    }
     var panels = kwh > 0 ? Math.max(1, Math.ceil(kwh * share / (PANEL_KWP * yieldM))) : 0;
     var kwp = panels * PANEL_KWP, gen = kwp * yieldM;
-    var save = owned ? (pre - tierBill(G.residential.cur, Math.max(0, kwh - gen))) * VAT : Math.min(gen, kwh * day) * row.cur[0] * PPA_DISC * VAT;
-    var bill = pre * VAT;
-    return { panels: panels, kwp: kwp, area: Math.round(kwp * M2_PER_KWP), monthKwh: kwh, bill: bill, save: save, pct: bill ? save / bill * 100 : 0, ppa: !owned };
+    var save = Math.min(gen, kwh * day) * row.cur[0] * PPA_DISC * VAT;
+    return { panels: panels, kwp: kwp, area: Math.round(kwp * M2_PER_KWP), monthKwh: kwh, bill: bill, save: save, pct: bill ? save / bill * 100 : 0, ppa: true };
   }
   /* Typed amount → number. Accepts "2,5" and "2.5"; a separator followed by exactly three digits,
      or used more than once, groups thousands ("1.200", "1,200"); with both, the last one is the decimal point. */
@@ -218,7 +229,8 @@
   }
   /* Texts of the calculator's result panel (also used by the build). */
   function savingsView(st) {
-    var r = estimate(st), y = YIELD_YEAR * ORIENT[st.orient], wp = nf(PANEL_KWP * 1000), empty = !r.panels;
+    var res = ctype(st.type).g === "residential";
+    var r = estimate(st), y = res ? RES_YIELD[st.orient] : YIELD_YEAR * ORIENT[st.orient], wp = nf(PANEL_KWP * 1000), empty = !r.panels;
     var vat = nf(Math.round((VAT - 1) * 100)) + "%", disc = nf(PPA_DISC * 100) + "%";
     return {
       r: r,
@@ -234,8 +246,8 @@
           "Zero upfront investment: SmartSolar installs, owns and maintains the system, and you buy the solar power at " + disc + " or more below the EVN normal-hour price.")
         : tx("Hệ thống thuộc sở hữu của bạn (mua hoặc trả góp trực tiếp với SmartSolar). Mỗi kWh điện mặt trời được trừ vào bậc giá cao nhất của hóa đơn. Chưa tính chi phí đầu tư.",
           "You own the system (bought outright or in instalments directly with SmartSolar). Each solar kWh comes off the highest tier of your bill. Excludes the cost of the system."),
-      fine: tx("Ước tính: hệ thống phủ khoảng " + nf(SIZE_SHARE * 100) + "% lượng điện mỗi tháng, VAT " + vat + ", " + nf(M2_PER_KWP) + " m² mái cho mỗi kWp. Kết quả chỉ mang tính tham khảo.",
-        "Estimate: the system covers about " + nf(SIZE_SHARE * 100) + "% of your monthly usage, " + vat + " VAT, " + nf(M2_PER_KWP) + " m² of roof per kWp. For reference only.")
+      fine: tx("Ước tính: hệ thống phủ khoảng " + nf((res ? RES_COVER : SIZE_SHARE) * 100) + "% lượng điện mỗi tháng, VAT " + vat + ", " + nf(M2_PER_KWP) + " m² mái cho mỗi kWp. Kết quả chỉ mang tính tham khảo.",
+        "Estimate: the system covers about " + nf((res ? RES_COVER : SIZE_SHARE) * 100) + "% of your monthly usage, " + vat + " VAT, " + nf(M2_PER_KWP) + " m² of roof per kWp. For reference only.")
     };
   }
 

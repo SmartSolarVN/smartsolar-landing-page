@@ -15,24 +15,26 @@ const { savings } = sandbox.GiaDien;
 const near = (actual, expected, tol, msg) =>
   assert.ok(Math.abs(actual - expected) <= tol, `${msg}: expected ≈${expected}, got ${actual}`);
 
-test("household, 2 million VND bill, south roof: 4 panels, about 996k saved a month", () => {
+test("household, 2 million VND bill, south roof: 4 panels, about 161k saved a month", () => {
+  // Same model as the sales lookup table (SmartSolar_Bang_Tra_Tien_Dien).
   // 2,000,000 / 1.08 = 1,851,852 excl. VAT → 647 kWh on the 5-tier scale.
-  // 40% of 647 = 259 kWh ÷ (0.62 kWp × 1310/12) = 3.8 → 4 panels = 2.48 kWp, 15 m².
-  // 271 kWh of solar takes the bill down to 376 kWh = 929,469 → saves 922,383 + VAT.
+  // 647 × 12 × 30% ÷ 1342 = 1.74 kWp ÷ 0.62 = 2.8 → 3 → min 4 panels = 2.48 kWp, 15 m².
+  // 2.48 × 1342 / 12 = 277 kWh × 78% = 216 kWh used → bill down to 431 kWh = 1,104,262
+  // → 747,590 + VAT = 807,397; shown at 20% = 161,479. The % stays on the full figure: 40.4%.
   const r = savings({ type: "res", amount: 2000000, unit: "vnd", orient: "south" });
   assert.equal(r.panels, 4);
   near(r.kwp, 2.48, 1e-9, "kWp");
   assert.equal(r.area, 15);
   near(r.monthKwh, 647, 1, "usage");
-  near(r.save, 996173, 500, "monthly savings incl. VAT");
-  near(r.pct, 49.8, 0.1, "bill reduction %");
+  near(r.save, 161490, 100, "monthly savings incl. VAT");
+  near(r.pct, 40.4, 0.1, "bill reduction %");
 });
 
-test("east–west roof yields less per panel, so the same household needs 5 panels", () => {
-  // yield × 0.88: 259 kWh ÷ (0.62 × 96.07) = 4.35 → 5 panels = 3.1 kWp, 18.6 → 19 m².
-  const r = savings({ type: "res", amount: 2000000, unit: "vnd", orient: "ew" });
-  assert.equal(r.panels, 5);
-  assert.equal(r.area, 19);
+test("household panel count is even: a 4 million VND bill needs 6 panels", () => {
+  // 4,000,000 / 1.08 → 1,129 kWh × 12 × 30% ÷ 1342 = 3.03 kWp ÷ 0.62 = 4.9 → 5 → 6 panels.
+  const r = savings({ type: "res", amount: 4000000, unit: "vnd", orient: "south" });
+  assert.equal(r.panels, 6);
+  assert.equal(r.area, 22);
 });
 
 test("usage entered in kWh: 647 kWh gives the same system as a 2 million VND bill", () => {
