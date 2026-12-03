@@ -46,11 +46,12 @@
    so the titles line up. */
 [data-layer-id="7i2yvrui5"] img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
 
-/* Contact page: office map (OpenStreetMap embed) with a Google Maps button on top. */
+/* Contact page: office map (Leaflet + OpenStreetMap tiles) with a Google Maps button on top.
+   The button sits bottom-left so it doesn't cover the tile attribution (bottom-right). */
 .map-embed { position: relative; }
-.map-embed iframe { display: block; width: 100%; height: 100%; border: 0; }
+.map-embed .map-canvas { width: 100%; height: 100%; z-index: 0; }
 .map-embed .map-gmaps {
-  position: absolute; right: 16px; bottom: 16px; padding: 10px 16px; border-radius: 10px;
+  position: absolute; z-index: 1000; left: 16px; bottom: 16px; padding: 10px 16px; border-radius: 10px;
   background: #fff; color: #000; font-size: 15px; font-weight: 500; text-decoration: none;
   box-shadow: 0 1px 3px rgb(0 0 0 / .2), 0 4px 12px rgb(0 0 0 / .12);
 }
