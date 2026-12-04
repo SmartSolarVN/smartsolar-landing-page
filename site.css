@@ -26,26 +26,6 @@
   section:first-of-type :is(a[href$="#tinh-tiet-kiem"], a[href$="#savings"]) { display: none !important; }
 }
 
-/* Homepage "Resource center": the export's inline Tailwind is missing these utilities, so the
-   cards touched each other and the heading. Define them here (values as the class names say). */
-.gap-\[48px\] { gap: 48px; }
-.mt-\[72px\] { margin-top: 72px; }
-.mt-\[8px\] { margin-top: 8px; }
-.pt-\[160px\] { padding-top: 160px; }
-.m-0 { margin: 0; }
-.mt-\[0px\] { margin-top: 0; }
-.mb-\[0px\] { margin-bottom: 0; }
-.ml-\[0px\] { margin-left: 0; }
-.mr-\[0px\] { margin-right: 0; }
-.hover\:bg-\[white\]\/10:hover { background-color: rgb(255 255 255 / 0.1); }
-@media (max-width: 1023px) {
-  .gap-\[48px\] { gap: 40px; }
-  .mt-\[72px\] { margin-top: 48px; }
-}
-/* The card photos come in different shapes (one square, the rest 3:2): crop them all to 3:2
-   so the titles line up. */
-[data-layer-id="7i2yvrui5"] img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
-
 /* Contact page: office map (Leaflet + OpenStreetMap tiles) with a Google Maps button on top.
    The button sits bottom-left so it doesn't cover the tile attribution (bottom-right). */
 .map-embed { position: relative; }
