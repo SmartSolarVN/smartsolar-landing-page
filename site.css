@@ -37,3 +37,8 @@
 }
 .map-embed .map-gmaps:hover { background: #f4f4f5; }
 .map-embed .map-gmaps:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+
+/* Contact form: grey out the dropdown's "choose a property type" prompt like the inputs'
+   placeholders (it's the disabled empty option, so the select is :invalid until one is picked). */
+#contact-property-type:invalid { color: #a8a8a8; }
+#contact-property-type option { color: #171717; }
