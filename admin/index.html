@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Also applies to the page shown inside: chat and analytics scripts from other companies can't run in the editor. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src * data: blob:; connect-src 'self' https://api.github.com; object-src 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>Website text editor | SmartSolar</title>
+<link rel="stylesheet" href="./editor.css">
+</head>
+<body>
+<header class="bar">
+  <strong class="brand">SmartSolar text editor</strong>
+  <label class="pick"><span class="vh">Page</span><select id="page"></select></label>
+  <div class="seg" id="lang" role="group" aria-label="Language">
+    <button type="button" data-v="vi">Tiếng Việt</button><button type="button" data-v="en">English</button>
+  </div>
+  <div class="seg" id="mode" role="group" aria-label="Mode">
+    <button type="button" data-v="edit">Edit text</button><button type="button" data-v="try">Try the page</button>
+  </div>
+  <div class="seg" id="size" role="group" aria-label="Screen size">
+    <button type="button" data-v="desktop">Computer</button><button type="button" data-v="tablet">Tablet</button><button type="button" data-v="phone">Phone</button>
+  </div>
+  <span class="grow"></span>
+  <button type="button" class="btn" id="discard" hidden>Discard all</button>
+  <button type="button" class="btn main" id="save" disabled>Save</button>
+</header>
+<main>
+  <div class="stage" id="stage"><iframe id="view" title="Website page"></iframe></div>
+  <aside>
+    <div class="find"><input id="find" type="search" placeholder="Search text on this page" aria-label="Search text on this page" autocomplete="off"></div>
+    <div id="list"></div>
+  </aside>
+</main>
+<div id="toast" role="status" hidden></div>
+<dialog id="review">
+  <h2>Save these changes?</h2>
+  <p id="reviewNote"></p>
+  <div id="reviewList"></div>
+  <p class="bad" id="reviewErr" role="alert" hidden></p>
+  <div class="row"><button type="button" class="btn" id="reviewNo">Keep editing</button><button type="button" class="btn main" id="reviewYes">Save</button></div>
+</dialog>
+<dialog id="ask">
+  <h2>Discard all changes?</h2>
+  <p>Everything you changed since the last save, in both languages, goes back to the saved text. This can't be undone.</p>
+  <div class="row"><button type="button" class="btn" id="askNo">Keep editing</button><button type="button" class="btn main" id="askYes">Discard</button></div>
+</dialog>
+<form id="login" hidden>
+  <h1>Website text editor</h1>
+  <p>Sign in with a GitHub access key for the SmartSolar website. Saved changes are published to the live website.</p>
+  <input type="text" name="username" autocomplete="username" value="smartsolar-website-editor" readonly hidden>
+  <label for="key">GitHub access key</label>
+  <input id="key" type="password" autocomplete="current-password" required>
+  <p class="bad" id="loginErr" role="alert" hidden></p>
+  <button class="btn main">Open the editor</button>
+  <p class="small">The key is not stored on this website. Your browser may offer to remember it in its password manager.</p>
+</form>
+<script src="../gia-dien.js"></script>
+<script src="./content.js"></script>
+<script src="./store.js"></script>
+<script src="./editor.js"></script>
+</body>
+</html>

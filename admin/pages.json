@@ -1,0 +1,13 @@
+[
+ { "id": "home", "name": "Home", "vi": "index.html", "en": "en/index.html" },
+ { "id": "about", "name": "About us", "vi": "about/index.html", "en": "en/about/index.html" },
+ { "id": "news", "name": "News & updates", "vi": "company-updates/index.html", "en": "en/company-updates/index.html" },
+ { "id": "press", "name": "Article: $3.15M press release", "vi": "thong-cao-bao-chi-smartsolar-nang-tong-von-huy-dong-len-315-trieu-usd-voi-khoan-tai-tro-tu-thuysi-va-duc/index.html", "en": "en/press-release-smartsolar-raises-3-15-m-swiss-german-financing/index.html" },
+ { "id": "epc", "name": "Article: EPC partner for shrimp farm", "vi": "smartsolar-tim-doi-tac-epc-dien-mat-troi-cho-trai-tom/index.html" },
+ { "id": "cases", "name": "Case studies", "vi": "case-studies/index.html", "en": "en/case-studies/index.html" },
+ { "id": "onepiano", "name": "Case study: One Piano", "vi": "case-studies/one-piano/index.html", "en": "en/case-studies/one-piano/index.html" },
+ { "id": "prices", "name": "Electricity prices", "vi": "gia-dien/index.html", "en": "en/electricity-prices/index.html" },
+ { "id": "calc", "name": "Savings calculator", "vi": "tinh-tiet-kiem/index.html", "en": "en/savings-calculator/index.html" },
+ { "id": "contact", "name": "Contact", "vi": "contact-us/index.html", "en": "en/contact-us/index.html" },
+ { "id": "notfound", "name": "Page not found (404)", "vi": "404.html" }
+]

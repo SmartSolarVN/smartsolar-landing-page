@@ -1,0 +1,41 @@
+# Editing the website text
+
+You don't need to touch any code. Images, layout and links stay as they are.
+
+## Open the editor
+
+**On this computer:** double-click `Edit website.cmd` in the website folder. The editor opens in your browser. Keep the black window open while you work, and close it when you're done.
+Saving updates the files in this folder. The live website changes only when those files are committed and pushed to GitHub.
+
+**Online, from any computer:** go to https://smartsolar.com.vn/admin/ and sign in with a GitHub access key (see below). Saving publishes to the live website in 1–2 minutes. This works once the redesign, including the `admin` folder, is live.
+
+Use one way at a time. If you published online, pull the latest version from GitHub before editing on this computer again.
+
+## Change a text
+
+1. Choose the page and the language at the top.
+2. Click a text on the page and type. Press Enter for a new line.
+3. The panel on the right shows the same text in Vietnamese and English, so you can update both. Changing one never changes the other.
+4. Press **Save**, check the list of changes, and confirm.
+
+Good to know:
+
+- **Text you can't see on the page** is in the list on the right: Google title and description, image descriptions, form messages, calculator messages. Use the search box to find it.
+- **Menu, footer and contact banner** appear on many pages. Change them once and every page in that language is updated.
+- **Words in curly brackets**, like `{kwh}`, are filled in by the website. Keep them as they are.
+- **Try the page** lets you use menus, links and the calculator normally. **Tablet** and **Phone** show how your text fits on smaller screens.
+- **Undo change** puts one text back. Unsaved changes are still there if you close the tab by accident.
+- **Backups:** each save on this computer keeps the old pages in `.editor-backups`. Online, GitHub keeps every version.
+
+What the editor doesn't change: images, where links go (including the phone number a link calls), the EVN prices and calculator formulas (in `gia-dien.js` and `calculator.js`), and adding or removing sections or pages.
+
+## Create a GitHub access key (once per person)
+
+You need a GitHub account that can edit `SmartSolarVN/smartsolar-landing-page`.
+
+1. In GitHub, open Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token.
+2. Resource owner: `SmartSolarVN`. Repository access: only `smartsolar-landing-page`.
+3. Permissions → Repository permissions → Contents: **Read and write**. Nothing else.
+4. Choose an expiry date, create the key, and save it in your password manager.
+
+Treat it like a password. Anyone with the key can change the website. The editor never stores it.

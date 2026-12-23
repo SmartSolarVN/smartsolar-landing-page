@@ -191,3 +191,25 @@ Source: the "Website Feedback" Google Doc (giá điện + dự án tiêu biểu)
 - The content doc says "1,8 triệu đồng mỗi chi nhánh", but 10,470,733 ÷ 6 ≈ 1.745M, so the page keeps 1,7. Tell the doc's author.
 
 `GLOSSARY.md` (root, not published) holds the domain terms.
+
+## Website redesign (2026-12-23)
+
+Source: `SmartSolar Website Redesign.html`. All pages in both languages were updated from it.
+
+- **New pages:** `tinh-tiet-kiem/` and `en/savings-calculator/`. The savings calculator moved there from the electricity price pages; old `#tinh-tiet-kiem` / `#savings` links are redirected by `gia-dien.js`. This replaces the calculator described under "Feedback round 1".
+- **Calculator model:** `calculator.js`, tested in `scripts/calculator.test.mjs`. The daytime-use shares, the 20% discount and the 13 million đ/kWp cost come from the redesign file and still need confirming.
+- **No backend yet:** `LEAD_ENDPOINT` in `calculator.js` and `FORM_ENDPOINT` in `contact.js` are empty. Until they are set, the calculator shows results without asking for a phone number, and the contact form opens the visitor's email app.
+- **Facebook reels (home page):** Facebook's cover links expire, so the covers are stored in `a/facebook-reels/<reel id>.jpg`. When a video changes, replace its link and its cover in both home pages.
+- **Portal phone:** the screenshot is `a/smartsolar-portal/app-home.jpg`, shown behind the transparent phone frame `a/smartsolar-portal/phone-frame.png`.
+- **Time-of-use chart:** the original 860 × 150 drawing, in `dayStrip()` in `gia-dien.js`, also written into the HTML by `npm run prerender`.
+- **Language switch:** `site.js` keeps the reader at the same section when switching.
+
+## Text editor (2026-12-23)
+
+How to use it: `docs/EDITING.md`. How it works:
+
+- **Text is stored only in the pages.** `data-t="key"` marks an element's text, `data-ta="alt:key …"` marks attributes, and `<script id="page-text">` holds the wording used by `gia-dien.js`, `calculator.js` and `contact.js`. Don't put visible text back into the scripts.
+- **Keys** are the same in Vietnamese and English. `header.*`, `footer.*`, `cta.*` and `shared.*` are used on several pages and must have the same text on all of them; the editor updates them together.
+- **New text or pages:** give each new text a unique key, the same one in both languages, and add new pages to `admin/pages.json`. `scripts/content.test.mjs` checks both rules (`npm test`).
+- **Files:** `admin/content.js` (reads and changes texts in the HTML source), `admin/store.js` (saves to this folder or to GitHub), `admin/editor.js` (the screen), `scripts/edit-server.ps1` (the local server behind `Edit website.cmd`).
+- **Security:** the GitHub key stays in memory only, and the page's Content-Security-Policy blocks other companies' scripts (Zalo, Google) inside the editor. Keep both.

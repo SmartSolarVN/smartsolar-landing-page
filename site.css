@@ -5,25 +5,25 @@
 @media (min-width: 1024px) {
   section:first-of-type div:has(> a[href$="about/index.html"]) > a,
   section:first-of-type a[hreflang],
-  section:first-of-type :is(a[href$="#tinh-tiet-kiem"], a[href$="#savings"]) > span { white-space: nowrap; }
+  section:first-of-type :is(a[href$="tinh-tiet-kiem/index.html"]:not([hreflang]), a[href$="savings-calculator/index.html"]:not([hreflang])) > span { white-space: nowrap; }
   section:first-of-type a:has(> img[src*="smartsolarlogo"]) { flex-shrink: 0; }
 }
 @media (min-width: 1024px) and (max-width: 1399px) {
   section:first-of-type img[src*="smartsolarlogo"] { width: 150px !important; height: auto !important; }
   section:first-of-type div:has(> a[href$="about/index.html"]) { gap: 18px !important; }
   section:first-of-type div:has(> a[href$="about/index.html"]) > a { font-size: 15px !important; }
-  section:first-of-type :is(a[href$="#tinh-tiet-kiem"], a[href$="#savings"]) { padding-left: 16px !important; padding-right: 16px !important; font-size: 15px !important; }
-  section:first-of-type :is(a[href$="#tinh-tiet-kiem"], a[href$="#savings"]) > span { font-size: 15px !important; }
+  section:first-of-type :is(a[href$="tinh-tiet-kiem/index.html"]:not([hreflang]), a[href$="savings-calculator/index.html"]:not([hreflang])) { padding-left: 16px !important; padding-right: 16px !important; font-size: 15px !important; }
+  section:first-of-type :is(a[href$="tinh-tiet-kiem/index.html"]:not([hreflang]), a[href$="savings-calculator/index.html"]:not([hreflang])) > span { font-size: 15px !important; }
 }
 @media (min-width: 1024px) and (max-width: 1279px) {
   /* narrowest desktop: the arrow icon goes, the label stays */
-  section:first-of-type :is(a[href$="#tinh-tiet-kiem"], a[href$="#savings"]) > div { display: none; }
+  section:first-of-type :is(a[href$="tinh-tiet-kiem/index.html"]:not([hreflang]), a[href$="savings-calculator/index.html"]:not([hreflang])) > div { display: none; }
   section:first-of-type div:has(> a[href$="about/index.html"]) { gap: 14px !important; }
 }
 @media (min-width: 1024px) and (max-width: 1149px) {
   /* six menu items + language + button don't fit: the button goes (the calculator is
-     one click away under "Giá điện" / "Electricity prices") */
-  section:first-of-type :is(a[href$="#tinh-tiet-kiem"], a[href$="#savings"]) { display: none !important; }
+     linked from the page content instead) */
+  section:first-of-type :is(a[href$="tinh-tiet-kiem/index.html"]:not([hreflang]), a[href$="savings-calculator/index.html"]:not([hreflang])) { display: none !important; }
 }
 
 /* Contact page: office map (Leaflet + OpenStreetMap tiles) with a Google Maps button on top.
@@ -42,3 +42,23 @@
    placeholders (it's the disabled empty option, so the select is :invalid until one is picked). */
 #contact-property-type:invalid { color: #a8a8a8; }
 #contact-property-type option { color: #171717; }
+
+/* "Talk to us" band at the end of articles and company updates. */
+.cs-cta{--yellow:#f7d65a;--yellow-hover:#f2cb3f;--ink:#000;--text:#171717;--muted:#737373;--bg-alt:#fafafa;--ease-out:cubic-bezier(0.23,1,0.32,1);display:block;font-family:"Manrope",sans-serif;color:var(--text);font-size:16px;line-height:1.6;margin:96px 0 0;background:var(--bg-alt);padding:72px 0}
+.cs-cta *,.cs-cta *::before,.cs-cta *::after{box-sizing:border-box}
+.cs-cta a{color:inherit}
+.cs-cta :focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:4px}
+.cs-cta .wrap{max-width:1280px;margin:0 auto;padding:0 32px;display:flex;align-items:center;justify-content:space-between;gap:32px;flex-wrap:wrap}
+@media (max-width:620px){.cs-cta .wrap{padding:0 20px}}
+.cs-cta h2{color:var(--ink);font-weight:700;line-height:1.1;letter-spacing:-0.05em;margin:0;font-size:clamp(28px,4vw,40px);max-width:640px}
+.cs-cta p{margin:12px 0 0;color:var(--muted);max-width:560px}
+.cs-cta .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:inherit;font-size:16px;font-weight:500;line-height:1.5;letter-spacing:-0.025em;text-decoration:none;white-space:nowrap;background:var(--yellow);color:#000;border:0;border-radius:12px;padding:14px 24px;cursor:pointer;transition:background-color 150ms ease,transform 160ms var(--ease-out)}
+.cs-cta .btn:active{transform:scale(0.97)}
+.cs-cta .btn svg{width:20px;height:20px;flex:none}
+@media (hover:hover) and (pointer:fine){.cs-cta .btn:hover{background:var(--yellow-hover)}}
+@media (prefers-reduced-motion:reduce){.cs-cta .btn{transition:none}}
+
+/* images whose box doesn't match their shape: crop slightly instead of stretching */
+img[data-layer-id="28fiwqutm"], img[data-layer-id="6zi8g5igp"], img[data-layer-id="asu68zgm1"] { object-fit: cover; }
+/* long email addresses must not widen the page on phones */
+a[href^="mailto:"] { overflow-wrap: anywhere; }

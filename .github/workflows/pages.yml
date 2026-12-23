@@ -32,7 +32,7 @@ jobs:
             --exclude '.git/' --exclude '.github/' --exclude '.gitignore' \
             --exclude 'docs/' --exclude 'scripts/' --exclude 'node_modules/' \
             --exclude 'package.json' --exclude 'package-lock.json' --exclude 'GLOSSARY.md' \
-            --exclude '401.html' --exclude '500.html' \
+            --exclude '401.html' --exclude '500.html' --exclude '*.cmd' --exclude '.editor-backups/' --exclude '.claude/' \
             --exclude '_site/' \
             ./ _site/
           test ! -e _site/docs
