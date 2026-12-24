@@ -62,3 +62,6 @@
 img[data-layer-id="28fiwqutm"], img[data-layer-id="6zi8g5igp"], img[data-layer-id="asu68zgm1"] { object-fit: cover; }
 /* long email addresses must not widen the page on phones */
 a[href^="mailto:"] { overflow-wrap: anywhere; }
+
+/* About page, team section: one continuous grid, so adding or removing a person reflows everyone. */
+.team-grid{row-gap:72px}

@@ -63,3 +63,10 @@
 .ss-thumb>div{z-index:1}
 .ss-dot{width:8px;height:8px;padding:0;border:0;border-radius:9999px;cursor:pointer;background:#d4d4d4;transition:width .2s ease}
 .ss-dot[aria-current=true]{width:24px;background:#171717}
+
+/* Photo next to the quote (Quy trinh hop tac / process section): keeps head and folded arms in the crop. */
+.qt-photo{object-position:50% 35%;flex:none;width:273px}
+/* Small laptops: the column is narrow, so the photo gives room to the quote. */
+@media (min-width:1024px) and (max-width:1279.98px){.qt-photo{width:180px;height:236px}}
+/* Phones: the photo stacks above the quote and scales with the screen. */
+@media (max-width:767.98px){.qt-photo{width:100%;max-width:360px;height:auto;aspect-ratio:303/358}}
