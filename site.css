@@ -3,27 +3,27 @@
    the labels wrapped onto two lines and the logo got squeezed. Keep labels on one line,
    keep the logo whole, and tighten spacing on those widths. */
 @media (min-width: 1024px) {
-  section:first-of-type div:has(> a[href$="about/index.html"]) > a,
+  section:first-of-type div:has(> a[href$="about/"]) > a,
   section:first-of-type a[hreflang],
-  section:first-of-type :is(a[href$="tinh-tiet-kiem/index.html"]:not([hreflang]), a[href$="savings-calculator/index.html"]:not([hreflang])) > span { white-space: nowrap; }
+  section:first-of-type :is(a[href$="tinh-tiet-kiem/"]:not([hreflang]), a[href$="savings-calculator/"]:not([hreflang])) > span { white-space: nowrap; }
   section:first-of-type a:has(> img[src*="smartsolarlogo"]) { flex-shrink: 0; }
 }
 @media (min-width: 1024px) and (max-width: 1399px) {
   section:first-of-type img[src*="smartsolarlogo"] { width: 150px !important; height: auto !important; }
-  section:first-of-type div:has(> a[href$="about/index.html"]) { gap: 18px !important; }
-  section:first-of-type div:has(> a[href$="about/index.html"]) > a { font-size: 15px !important; }
-  section:first-of-type :is(a[href$="tinh-tiet-kiem/index.html"]:not([hreflang]), a[href$="savings-calculator/index.html"]:not([hreflang])) { padding-left: 16px !important; padding-right: 16px !important; font-size: 15px !important; }
-  section:first-of-type :is(a[href$="tinh-tiet-kiem/index.html"]:not([hreflang]), a[href$="savings-calculator/index.html"]:not([hreflang])) > span { font-size: 15px !important; }
+  section:first-of-type div:has(> a[href$="about/"]) { gap: 18px !important; }
+  section:first-of-type div:has(> a[href$="about/"]) > a { font-size: 15px !important; }
+  section:first-of-type :is(a[href$="tinh-tiet-kiem/"]:not([hreflang]), a[href$="savings-calculator/"]:not([hreflang])) { padding-left: 16px !important; padding-right: 16px !important; font-size: 15px !important; }
+  section:first-of-type :is(a[href$="tinh-tiet-kiem/"]:not([hreflang]), a[href$="savings-calculator/"]:not([hreflang])) > span { font-size: 15px !important; }
 }
 @media (min-width: 1024px) and (max-width: 1279px) {
   /* narrowest desktop: the arrow icon goes, the label stays */
-  section:first-of-type :is(a[href$="tinh-tiet-kiem/index.html"]:not([hreflang]), a[href$="savings-calculator/index.html"]:not([hreflang])) > div { display: none; }
-  section:first-of-type div:has(> a[href$="about/index.html"]) { gap: 14px !important; }
+  section:first-of-type :is(a[href$="tinh-tiet-kiem/"]:not([hreflang]), a[href$="savings-calculator/"]:not([hreflang])) > div { display: none; }
+  section:first-of-type div:has(> a[href$="about/"]) { gap: 14px !important; }
 }
 @media (min-width: 1024px) and (max-width: 1149px) {
   /* six menu items + language + button don't fit: the button goes (the calculator is
      linked from the page content instead) */
-  section:first-of-type :is(a[href$="tinh-tiet-kiem/index.html"]:not([hreflang]), a[href$="savings-calculator/index.html"]:not([hreflang])) { display: none !important; }
+  section:first-of-type :is(a[href$="tinh-tiet-kiem/"]:not([hreflang]), a[href$="savings-calculator/"]:not([hreflang])) { display: none !important; }
 }
 
 /* Contact page: office map (Leaflet + OpenStreetMap tiles) with a Google Maps button on top.

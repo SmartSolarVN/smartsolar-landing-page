@@ -90,7 +90,7 @@ function renderQuick() {
 }
 function renderCase() {
   const c = CASES[state.group];
-  caseLink.href = caseBase + (c ? "case-studies/one-piano/index.html" : "case-studies/index.html");
+  caseLink.href = caseBase + (c ? "case-studies/one-piano/" : "case-studies/");
   set("caseInitials", c ? c.initials : "S");
   set("caseKind", t(c ? "caseKind_" + state.group : "caseK"));
   set("caseH", t(c ? "caseTitle_" + state.group : "caseGenH") + " →");
