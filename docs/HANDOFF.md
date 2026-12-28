@@ -198,7 +198,7 @@ Source: `SmartSolar Website Redesign.html`. All pages in both languages were upd
 
 - **New pages:** `tinh-tiet-kiem/` and `en/savings-calculator/`. The savings calculator moved there from the electricity price pages; old `#tinh-tiet-kiem` / `#savings` links are redirected by `gia-dien.js`. This replaces the calculator described under "Feedback round 1".
 - **Calculator model:** `calculator.js`, tested in `scripts/calculator.test.mjs`. The daytime-use shares, the 20% discount and the 13 million đ/kWp cost come from the redesign file and still need confirming.
-- **No backend yet:** `LEAD_ENDPOINT` in `calculator.js` and `FORM_ENDPOINT` in `contact.js` are empty. Until they are set, the calculator shows results without asking for a phone number, and the contact form opens the visitor's email app.
+- **Leads:** both forms save to a Google Sheet through `LEAD_ENDPOINT` in `calculator.js` and `FORM_ENDPOINT` in `contact.js` (script: `scripts/lead-sheet.gs`, guide: `docs/LEADS.md`). If they are emptied, the calculator shows results without asking for a phone number, and the contact form opens the visitor's email app.
 - **Facebook reels (home page):** Facebook's cover links expire, so the covers are stored in `a/facebook-reels/<reel id>.jpg`. When a video changes, replace its link and its cover in both home pages.
 - **Portal phone:** the screenshot is `a/smartsolar-portal/app-home.jpg`, shown behind the transparent phone frame `a/smartsolar-portal/phone-frame.png`.
 - **Time-of-use chart:** the original 860 × 150 drawing, in `dayStrip()` in `gia-dien.js`, also written into the HTML by `npm run prerender`.

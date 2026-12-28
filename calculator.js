@@ -8,10 +8,11 @@
 "use strict";
 
 /* ================= SETTINGS ================= */
-/* CRM intake URL. While it is empty no phone number or bill photo can be delivered, so the page doesn't ask
-   for them: results show straight away, with a Zalo link for the detailed report. Set it to turn on the
-   phone-number step and the bill photo upload. */
-const LEAD_ENDPOINT = "";
+/* Where phone numbers and bill photos go: the web app URL of scripts/lead-sheet.gs (setup: docs/LEADS.md).
+   While it is empty nothing can be delivered, so the page doesn't ask for them: results show straight away,
+   with a Zalo link for the detailed report. Set it to turn on the phone-number step and the bill photo upload. */
+const LEAD_ENDPOINT = "https://script.google.com/macros/s/AKfycbzasNRLDbHjPmtpsS81n8QLKJGBww52GnNCM-Ok1qeIxE1rB76g2bRhZQ7p12GfHlEK9A/exec";
+const PHOTO_MAX = 10 * 1024 * 1024;
 const HOTLINE = "076 560 12 50";
 /* EVN tariffs, Decision 2892/QĐ-BCT (from 1 Nov 2026). Shops/offices = low voltage, factories = medium voltage. */
 const TIERS=[[100,1901],[200,2289],[400,2894],[700,3456],[Infinity,3844]];
@@ -84,6 +85,12 @@ const state = { group: "commercial", bill: 0, shown: false, unlocked: false };
 const track = (ev, p) => { if (root.gtag) root.gtag("event", ev, p); };
 const set = (k, v) => box.querySelectorAll('[data-f="' + k + '"]').forEach(el => { el.textContent = v; });
 const photo = () => file.files[0] || null;
+const readPhoto = f => new Promise((done, fail) => {
+  const r = new FileReader();
+  r.onload = () => done({ name: f.name, type: f.type, data: r.result.slice(r.result.indexOf(",") + 1) });
+  r.onerror = () => fail(r.error);
+  r.readAsDataURL(f);
+});
 
 function renderQuick() {
   quick.innerHTML = QUICK[state.group].map(v => '<button type="button" data-bill="' + v + '" aria-pressed="false">' + money(v) + "</button>").join("");
@@ -147,7 +154,13 @@ if (live) {
   upload.hidden = false;
   const label = upload.querySelector("label"), chosen = $("sc-file");
   const showFile = () => { const f = photo(); label.hidden = !!f; chosen.hidden = !f; set("fileName", f ? f.name : ""); set("billErr", ""); render(); };
-  file.addEventListener("change", showFile);
+  file.addEventListener("change", () => {
+    const f = photo(), big = !!f && f.size > PHOTO_MAX;
+    if (big) file.value = "";
+    showFile();
+    if (big) set("billErr", t("eFile"));
+    else if (f) track("bill_photo_added", { customer_type: CRM_TYPE[state.group] });
+  });
   $("sc-x").addEventListener("click", () => { file.value = ""; showFile(); file.focus(); });
   phone.addEventListener("input", () => { set("err", ""); phone.removeAttribute("aria-invalid"); });
   gate.addEventListener("submit", async e => {
@@ -157,18 +170,18 @@ if (live) {
     if (!n) { set("err", t("ePhone")); phone.setAttribute("aria-invalid", "true"); phone.focus(); return; }
     const r = estimate(state.group, state.bill), f = photo(), q = new URLSearchParams(location.search), utm = {};
     ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid"].forEach(k => { if (q.get(k)) utm[k] = q.get(k); });
-    const lead = JSON.stringify({ phone: n, contact_notice: gate.querySelector(".sc-priv").textContent, submitted_at: new Date().toISOString(),
+    const lead = { phone: n, contact_notice: gate.querySelector(".sc-priv").textContent, submitted_at: new Date().toISOString(),
       source_type: "inbound", source_channel: "smartsolar_website", source_channel_detail: f ? "savings_calculator_bill_photo" : "savings_calculator",
       customer_type: CRM_TYPE[state.group], monthly_evn_bill_vnd: state.bill || null, estimated_capacity_kwp: r ? +r.kwp.toFixed(2) : null,
       calculator: r ? { kwh_month: Math.round(r.kwh), panels: r.panels, est_system_cost_vnd: Math.round(r.cost), est_monthly_savings_vnd: Math.round(r.save), est_savings_pct: +r.pct.toFixed(1) } : null,
-      lang: LANG, page: location.href, referrer: doc.referrer || null, utm });
-    let opts = { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: lead };
-    if (f) { const fd = new FormData(); fd.append("lead", lead); fd.append("bill_photo", f); opts = { method: "POST", body: fd }; }
+      lang: LANG, page: location.href, referrer: doc.referrer || null, utm };
     const go = gate.querySelector(".sc-go"); go.disabled = true;
     try {
-      const resp = await fetch(LEAD_ENDPOINT, opts);
-      if (!resp.ok) throw new Error(resp.status);
-      state.unlocked = true; set("okTxt", t("ok")); render();
+      if (f) lead.bill_photo = await readPhoto(f);
+      /* text/plain: Apps Script can't answer the preflight request that JSON would trigger */
+      const resp = await fetch(LEAD_ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(lead) });
+      if (!resp.ok || (await resp.json()).ok !== true) throw new Error("lead not saved");
+      state.unlocked = true; set("okTxt", t("ok")); ok.querySelector("a").textContent = t("okZalo"); render();
       track(f ? "bill_uploaded" : "lead_submit", { customer_type: CRM_TYPE[state.group] });
     } catch (x) { set("err", t("eSend", { hotline: HOTLINE })); }
     finally { go.disabled = false; }

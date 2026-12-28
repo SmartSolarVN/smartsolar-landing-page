@@ -78,7 +78,7 @@
 .ssc .sc-priv{display:block;margin-top:6px;font-size:12px;color:var(--muted)}
 .ssc .sc-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .ssc .sc-ok{margin-top:14px;background:#EAF5EE;color:var(--ok);border-radius:12px;padding:12px 14px;font-size:14px;font-weight:600}
-.ssc .sc-ok a{color:inherit}
+.ssc .sc-ok a{color:inherit;text-decoration:underline}
 @media(max-width:420px){.ssc .sc-inline{flex-direction:column}.ssc .sc-go{width:100%}}
 .ssc .sc-case{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 18px;margin-top:20px;padding:20px 24px;border:1px solid var(--line);border-radius:20px;text-decoration:none;color:inherit}
 .ssc .sc-case:hover{border-color:var(--ink)}

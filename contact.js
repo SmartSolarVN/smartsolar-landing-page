@@ -2,9 +2,10 @@
    <script id="page-text"> block, which is edited at /admin/. */
 (function () {
   "use strict";
-  /* URL that receives the form as a JSON POST. While it is empty nothing can be delivered from here, so the
+  /* Where messages go: the web app URL of scripts/lead-sheet.gs, the same one as LEAD_ENDPOINT in calculator.js
+     (setup: docs/LEADS.md). While it is empty nothing can be delivered from here, so the
      form opens the visitor's email app with the message filled in instead of claiming it was sent. */
-  var FORM_ENDPOINT = "";
+  var FORM_ENDPOINT = "https://script.google.com/macros/s/AKfycbzasNRLDbHjPmtpsS81n8QLKJGBww52GnNCM-Ok1qeIxE1rB76g2bRhZQ7p12GfHlEK9A/exec";
   var EMAIL = "hello@smartsolar.com.vn";
   var LANG = document.documentElement.lang === "en" ? "en" : "vi";
   var form = document.querySelector("form.cf");
@@ -58,12 +59,16 @@
     ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid"].forEach(function (k) { if (q.get(k)) utm[k] = q.get(k); });
     TXT.submit = button.textContent;
     button.disabled = true; button.textContent = TXT.sending;
-    fetch(FORM_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+    /* text/plain: Apps Script can't answer the preflight request that JSON would trigger */
+    fetch(FORM_ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({
       email: em || null, phone: tel || null, looking_for: need.value || null, message: msg.value.trim() || null,
       source_type: "inbound", source_channel: "smartsolar_website", source_channel_detail: "contact_form",
       lang: LANG, page: location.href, referrer: document.referrer || null, utm: utm, submitted_at: new Date().toISOString()
     }) }).then(function (res) {
       if (!res.ok) throw new Error(res.status);
+      return res.json();
+    }).then(function (saved) {
+      if (saved.ok !== true) throw new Error("not saved");
       form.reset(); show(TXT.ok, false);
       if (window.gtag) window.gtag("event", "contact_submit", {});
     }).catch(function () { show(TXT.fail, true); })
