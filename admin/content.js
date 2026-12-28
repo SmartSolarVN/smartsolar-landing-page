@@ -3,6 +3,7 @@
  * The pages are the only place text is stored. Each text is marked in the HTML:
  *   data-t="key"              the element's content
  *   data-ta="alt:key ..."     one or more attributes
+ *   data-img="key"            an image that can be replaced (its src, srcset, width and height)
  *   <script id="page-text">   wording used by that page's script, keyed <page>.js.<name>
  * Changes replace only the text between its tags, so the rest of the file stays byte for byte the same.
  * No DOM needed: also used by scripts/*.mjs.
@@ -18,7 +19,20 @@ const decode = s => s.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(\w+));/gi, (m, h, d, n)
 const encode = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const BLOCK = /(<script type="application\/json" id="page-text">)([\s\S]*?)(<\/script>)/;
 
-/* Every marked text: {key, kind: "html" | "plain", attr, tag, section heading?, start, end, value} in page order.
+/* An image is described in one line that is the same in both languages: path from the site root, size, and the
+   widths of its smaller copies, e.g. "a/Folder/photo.webp 1600x1200 640,1080" (copies: photo-640w.webp, …). */
+const sized = (path, w) => path.replace(/(\.\w+)$/, "-" + w + "w$1");
+function readImage(tag) {
+  const w = attr(tag, "width"), small = (attr(tag, "srcset") || "").split(",").map(s => parseInt(s.trim().split(/\s+/)[1], 10)).filter(n => n && n !== +w);
+  return (attr(tag, "src") || "").replace(/^(\.\.?\/)+/, "") + " " + w + "x" + attr(tag, "height") + " " + small.join(",");
+}
+function imageAttrs(value, up) {
+  const [path, size, small] = value.split(" "), [width, height] = size.split("x");
+  const list = (small ? small.split(",") : []).map(w => up + sized(path, w) + " " + w + "w").concat(up + path + " " + width + "w");
+  return { src: up + path, srcset: list.join(", "), width, height };
+}
+
+/* Every marked text: {key, kind: "html" | "plain" | "image", attr, tag, section heading?, start, end, value} in page order.
    html values are HTML (text plus simple tags such as <br> and links); plain values are ordinary text. */
 function scan(src) {
   const out = [], open = [];
@@ -38,7 +52,16 @@ function scan(src) {
       continue;
     }
     for (const o of open) if (o.tag === tag) o.depth++;
-    const list = attr(m[0], "data-ta"), key = attr(m[0], "data-t");
+    const list = attr(m[0], "data-ta"), key = attr(m[0], "data-t"), img = attr(m[0], "data-img");
+    if (img) {
+      const value = readImage(m[0]), up = /^(?:\.\.?\/)*/.exec(attr(m[0], "src"))[0];
+      for (const name of ["src", "srcset", "width", "height"]) {
+        const a = new RegExp("\\s" + name + '="').exec(m[0]);
+        if (!a) continue;
+        const start = at + a.index + a[0].length;
+        out.push({ key: img, kind: "image", attr: name, tag, start, end: src.indexOf('"', start), value, up });
+      }
+    }
     if (list) for (const pair of list.split(" ")) {
       const i = pair.indexOf(":"), name = pair.slice(0, i), a = new RegExp("\\s" + name + '="').exec(m[0]);
       if (!a) continue;
@@ -71,7 +94,7 @@ function apply(src, page, changes) {
   const has = k => Object.prototype.hasOwnProperty.call(changes, k);
   for (const it of scan(src).filter(i => has(i.key)).sort((a, b) => b.start - a.start)) {
     const v = changes[it.key];
-    src = src.slice(0, it.start) + (it.kind === "html" ? v : encode(v)) + src.slice(it.end);
+    src = src.slice(0, it.start) + (it.kind === "html" ? v : it.kind === "image" ? imageAttrs(v, it.up)[it.attr] : encode(v)) + src.slice(it.end);
   }
   const pairs = scriptText(src);
   if (pairs.some(([k]) => has(page + ".js." + k))) {
@@ -104,5 +127,5 @@ function prerenderPrices(src, api, lang) {
   return src;
 }
 
-root.SiteContent = { read, apply, placeholders, prerenderPrices };
+root.SiteContent = { read, apply, placeholders, prerenderPrices, sized };
 })(typeof window !== "undefined" ? window : globalThis);

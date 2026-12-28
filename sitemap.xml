@@ -85,6 +85,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://smartsolar.com.vn/case-studies/one-piano/" />
   </url>
   <url>
+    <loc>https://smartsolar.com.vn/case-studies/ms-moon/</loc>
+    <xhtml:link rel="alternate" hreflang="vi" href="https://smartsolar.com.vn/case-studies/ms-moon/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://smartsolar.com.vn/en/case-studies/ms-moon/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://smartsolar.com.vn/case-studies/ms-moon/" />
+  </url>
+  <url>
+    <loc>https://smartsolar.com.vn/en/case-studies/ms-moon/</loc>
+    <xhtml:link rel="alternate" hreflang="vi" href="https://smartsolar.com.vn/case-studies/ms-moon/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://smartsolar.com.vn/en/case-studies/ms-moon/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://smartsolar.com.vn/case-studies/ms-moon/" />
+  </url>
+  <url>
     <loc>https://smartsolar.com.vn/gia-dien/</loc>
     <xhtml:link rel="alternate" hreflang="vi" href="https://smartsolar.com.vn/gia-dien/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://smartsolar.com.vn/en/electricity-prices/" />

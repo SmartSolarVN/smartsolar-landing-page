@@ -35,6 +35,13 @@ test("a text shared by several pages is the same on all of them", async () => {
   }
 });
 
+test("replacing an image changes its address, sizes and copies, and nothing else", () => {
+  const img = (p, w, h, small) => `<img data-img="k" data-ta="alt:d" src="../${p}.webp" srcset="${[...small.map((s) => `../${p}-${s}w.webp ${s}w`), `../${p}.webp ${w}w`].join(", ")}" sizes="100vw" alt="x" width="${w}" height="${h}" />`;
+  const src = img("a/F/old", 2000, 1500, [640, 1080]);
+  assert.equal(texts(src, "p")[0].value, "a/F/old.webp 2000x1500 640,1080");
+  assert.equal(apply(src, "p", { k: "a/F/new.webp 900x600 640" }), img("a/F/new", 900, 600, [640]));
+});
+
 test("saving a text without changing it leaves the file as it was", async () => {
   for (const p of PAGES) for (const f of [p.vi, p.en].filter(Boolean)) {
     const src = await read(f), all = Object.fromEntries(Array.from(texts(src, p.id), (t) => [t.key, t.value]));

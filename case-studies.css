@@ -191,6 +191,7 @@ html { scroll-padding-top: 120px; }
   .cs .env div:nth-child(-n + 2) { border-bottom: 1px solid var(--line); }
 }
 .cs .note { font-size: 13.5px !important; color: var(--muted); font-style: italic; margin-top: 16px; }
+.cs .figure + .note { margin: -18px 0 32px; } /* caption */
 
 .cs .moreh { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 28px; flex-wrap: wrap; }
 .cs .moreh h2 { font-size: clamp(28px, 3.4vw, 40px); }

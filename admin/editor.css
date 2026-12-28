@@ -39,6 +39,10 @@ aside{width:390px;flex:none;border-left:1px solid var(--line);display:flex;flex-
 .lab button{border:0;background:none;padding:0;color:var(--blue);font-size:13px;cursor:pointer;text-decoration:underline}
 .field{display:block;width:100%;min-height:42px;padding:9px 11px;border:1px solid #bbb;border-radius:8px;background:#fff;color:var(--ink)!important;overflow-wrap:anywhere;resize:vertical}
 .field.off{border-color:var(--bad)}
+.pic{display:block;width:100%;max-height:200px;object-fit:cover;border-radius:8px;margin-bottom:8px;background:#fff}
+.pickimg{display:inline-flex;align-items:center}
+.pickimg:focus-within{outline:2px solid var(--blue);outline-offset:2px}
+.both{display:flex;gap:8px;align-items:center}
 .note{margin:8px 0 0;font-size:13px;color:var(--muted)}
 .bad{color:var(--bad)}
 .none{padding:16px;color:var(--muted)}

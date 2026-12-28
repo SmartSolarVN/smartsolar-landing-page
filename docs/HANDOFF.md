@@ -153,6 +153,8 @@ How it's put together:
 - **Removed for now:** the category filters (bring them back once there are 3+ published case studies) and One Piano's website link (the URL is unknown).
 - **Placeholders:** the cards for Everyhalf, Moon Suzu and Việt Thắng are marked "Coming soon".
 
+**Second case study (2026-12-28):** `case-studies/ms-moon/` and `en/case-studies/ms-moon/`, built from the One Piano page and the client's "Moon Suzu" PDF. It's the only one under "Residential projects", and the savings calculator shows it to homeowners (`CASES` in `calculator.js`). Its images are marked `data-img="key"`, so they can be replaced at `/admin/`. To make another image replaceable, add `data-img` to an `<img>` whose `srcset` follows the `name-640w.webp` pattern.
+
 ## Electricity price tool (2026-11-26)
 
 These pages were built from a second shared artifact:

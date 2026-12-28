@@ -5,6 +5,7 @@
  { "id": "press", "name": "Article: $3.15M press release", "vi": "thong-cao-bao-chi-smartsolar-nang-tong-von-huy-dong-len-315-trieu-usd-voi-khoan-tai-tro-tu-thuysi-va-duc/index.html", "en": "en/press-release-smartsolar-raises-3-15-m-swiss-german-financing/index.html" },
  { "id": "cases", "name": "Case studies", "vi": "case-studies/index.html", "en": "en/case-studies/index.html" },
  { "id": "onepiano", "name": "Case study: One Piano", "vi": "case-studies/one-piano/index.html", "en": "en/case-studies/one-piano/index.html" },
+ { "id": "msmoon", "name": "Case study: Ms. Moon\u2019s home", "vi": "case-studies/ms-moon/index.html", "en": "en/case-studies/ms-moon/index.html" },
  { "id": "prices", "name": "Electricity prices", "vi": "gia-dien/index.html", "en": "en/electricity-prices/index.html" },
  { "id": "calc", "name": "Savings calculator", "vi": "tinh-tiet-kiem/index.html", "en": "en/savings-calculator/index.html" },
  { "id": "contact", "name": "Contact", "vi": "contact-us/index.html", "en": "en/contact-us/index.html" },

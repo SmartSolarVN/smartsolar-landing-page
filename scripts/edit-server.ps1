@@ -47,6 +47,25 @@ function Save-Pages($ctx) {
   Send-Json $ctx.Response 200 @{ saved = $paths.Count }
 }
 
+# A new image for a page: a/<Folder>/<name>.webp or .jpg. Never overwrites a file.
+function Save-Image($ctx) {
+  if ($ctx.Request.Headers['X-Site-Editor'] -ne '1') { Send-Json $ctx.Response 403 @{ error = 'Not allowed' }; return }
+  $rel = $ctx.Request.QueryString['path']
+  if ($rel -cnotmatch '^a/[A-Za-z0-9]+/[a-z0-9-]+\.(webp|jpg)$') { throw "Not an image path: $rel" }
+  $p = Join-Path $Root ($rel -replace '/', '\')
+  if (-not (Test-Path -LiteralPath (Split-Path $p) -PathType Container)) { throw "Folder not found: $rel" }
+  if ($ctx.Request.ContentLength64 -gt 10MB) { throw 'The image is too large.' }
+  $bytes = New-Object System.IO.MemoryStream
+  $ctx.Request.InputStream.CopyTo($bytes)
+  $out = [IO.File]::Open($p, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite)
+  try {
+    # the same image again: an earlier save stopped halfway
+    if ($out.Length -and $out.Length -ne $bytes.Length) { throw "This image already exists: $rel" }
+    if (-not $out.Length) { $bytes.WriteTo($out) }
+  } finally { $out.Close() }
+  Send-Json $ctx.Response 200 @{ saved = $rel }
+}
+
 $listener = New-Object System.Net.HttpListener
 $listener.Prefixes.Add("http://localhost:$Port/")
 try { $listener.Start() } catch {
@@ -66,6 +85,7 @@ while ($listener.IsListening) {
   try {
     $path = $ctx.Request.Url.AbsolutePath
     if ($path -eq '/__editor/save' -and $ctx.Request.HttpMethod -eq 'POST') { Save-Pages $ctx; continue }
+    if ($path -eq '/__editor/image' -and $ctx.Request.HttpMethod -eq 'POST') { Save-Image $ctx; continue }
     if ($path -eq '/__editor/status') { Send-Json $res 200 @{ local = $true }; continue }
     $p = [IO.Path]::GetFullPath((Join-Path $Root ([Uri]::UnescapeDataString($path).TrimStart('/') -replace '/', '\')))
     $hidden = $path -match '/\.'   # .git, .editor-backups

@@ -2,7 +2,7 @@
    Sources are handled by content.js, reading and saving by store.js. */
 (function () {
 "use strict";
-const { read, apply, placeholders, prerenderPrices } = SiteContent;
+const { read, apply, placeholders, prerenderPrices, sized } = SiteContent;
 const $ = id => document.getElementById(id);
 const NAME = { vi: "Vietnamese", en: "English" };
 const frame = $("view"), list = $("list");
@@ -11,6 +11,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 let store, pages, files = {};            /* files: path -> saved source */
 let page, lang = "vi", mode = "edit", size = "desktop", selected = null;
 let changes = {};                        /* "vi|key" -> {now, was} */
+const newImages = new Map();             /* path -> Blob: chosen images that aren't saved yet */
 const cache = new Map();                 /* path -> Map(key -> text) */
 
 /* ---------- texts ---------- */
@@ -30,7 +31,7 @@ const forLang = l => Object.fromEntries(Object.entries(changes).filter(([k]) => 
 
 const inert = document.implementation.createHTMLDocument("").body;
 function fromHTML(html) { inert.innerHTML = html; return inert; }
-const plain = (t, v) => t.kind === "plain" ? v : (fromHTML(v.replace(/<br\s*\/?>/gi, " ")), inert.textContent.replace(/\s+/g, " ").trim());
+const plain = (t, v) => t.kind === "image" ? v.split(" ")[0].split("/").pop() : t.kind === "plain" ? v : (fromHTML(v.replace(/<br\s*\/?>/gi, " ")), inert.textContent.replace(/\s+/g, " ").trim());
 
 /* Tags that were in the text to begin with. Anything the browser adds while typing is dropped again. */
 const own = new WeakSet();
@@ -53,7 +54,7 @@ function typed(node, was) {
   return /\u00a0|&nbsp;/.test(was) ? s : s.replace(/\u00a0/g, " ");
 }
 function same(t, a, b) {
-  if (t.kind === "plain") return a === b;
+  if (t.kind !== "html") return a === b;
   const norm = v => { const n = fromHTML(v); adopt(n); return html(n); };
   return norm(a) === norm(b);
 }
@@ -68,7 +69,9 @@ function change(l, key, now, from) {
 
 /* Unsaved work survives a closed tab. */
 function keepDraft() {
-  try { localStorage.setItem("site-editor-draft", JSON.stringify(changes)); } catch { /* storage full or blocked */ }
+  /* chosen images are too big to keep: they have to be chosen again after closing the tab */
+  const texts = Object.fromEntries(Object.entries(changes).filter(([id]) => saved(id.slice(0, 2), id.slice(3)).kind !== "image"));
+  try { localStorage.setItem("site-editor-draft", JSON.stringify(texts)); } catch { /* storage full or blocked */ }
 }
 function restoreDraft() {
   let d = {}, lost = 0;
@@ -84,7 +87,13 @@ function restoreDraft() {
 
 /* ---------- page view ---------- */
 let doc = null, place = null, wide = false;
-const inFrame = key => doc ? Array.from(doc.querySelectorAll('[data-t="' + key + '"]')) : [];
+const inFrame = key => doc ? Array.from(doc.querySelectorAll('[data-t="' + key + '"],[data-img="' + key + '"]')) : [];
+/* an image that isn't saved yet has no address on the website: show it from memory */
+function showImage(key) {
+  const file = newImages.get(value(lang, key).split(" ")[0]);
+  if (!file.url) file.url = URL.createObjectURL(file.blob);
+  inFrame(key).forEach(n => { n.removeAttribute("srcset"); n.src = file.url; });
+}
 function topKey() {
   if (!doc || !doc.body) return null;
   for (const n of doc.querySelectorAll("body [data-t]")) { const r = n.getBoundingClientRect(); if (r.height && r.top >= 90 && !/^header/.test(n.dataset.t)) return { key: n.dataset.t, top: r.top }; }
@@ -103,12 +112,14 @@ frame.addEventListener("load", () => {
   const css = doc.createElement("style");
   css.textContent = "html.ed [data-t]{cursor:text}html.ed [data-t]:hover{outline:2px dashed #1d5fd1;outline-offset:3px}" +
     "html.ed [data-t].ed-on{outline:2px solid #1d5fd1;outline-offset:3px}html.ed [data-t]:empty{display:inline-block;min-width:2em;min-height:1em;outline:2px dashed #b3261e}" +
+    "html.ed [data-img]{cursor:pointer}html.ed [data-img]:hover{outline:3px dashed #1d5fd1;outline-offset:-6px}html.ed [data-img].ed-on{outline:3px solid #1d5fd1;outline-offset:-6px}" +
     "html.ed [data-t][contenteditable=true]{user-select:text;-webkit-user-select:text}";
   doc.head.append(css);
   doc.documentElement.classList.toggle("ed", mode === "edit");
   doc.addEventListener("click", onClick, true);
   doc.addEventListener("submit", e => e.preventDefault());
   doc.addEventListener("focusout", e => { if (e.target.isContentEditable) e.target.contentEditable = "false"; });
+  for (const [id, c] of Object.entries(changes)) if (id.startsWith(lang + "|") && newImages.has(c.now.split(" ")[0])) showImage(id.slice(3));
   wide = overflows();
   const jump = place && inFrame(place.key)[0];
   if (jump) {
@@ -124,6 +135,8 @@ function onClick(e) {
   const target = e.target.closest("[data-t]") || at.map(n => n.closest("[data-t]")).find(Boolean);
   const link = e.target.closest("a[href]");
   if (mode === "edit") {
+    const img = e.target.closest("[data-img]");
+    if (img) { e.preventDefault(); e.stopPropagation(); return select(img.dataset.img, "page"); }
     const text = target || (link && link.querySelector("[data-t]"));
     if (text) {
       e.preventDefault(); e.stopPropagation();
@@ -178,6 +191,7 @@ let timer = 0;
 function show(key, from) {
   if (!doc) return;
   const t = saved(lang, key), v = value(lang, key);
+  if (t.kind === "image") { if (newImages.has(v.split(" ")[0])) showImage(key); else render(true); return; }
   if (t.tag === "script") { clearTimeout(timer); timer = setTimeout(() => render(true), 500); return; }
   inFrame(key).forEach(n => { if (n !== from && n.localName !== "title") { n.innerHTML = v; } });
   doc.querySelectorAll('[data-ta~="' + (t.attr || "") + ":" + key + '"]').forEach(n => n.setAttribute(t.attr, v));
@@ -213,26 +227,27 @@ function groupOf(t) {
   const [a, b] = t.key.split(".");
   if (a === "shared") return "zalo";
   if (b === "js") return "js";
+  if (t.kind === "image") return "images";
   if (b === "meta") return "meta";
   if (t.attr && t.attr !== "placeholder") return "labels";
   return a === "header" || a === "footer" || a === "cta" ? a : t.key.replace(/\.[^.]*$/, "");
 }
-const FIXED = { header: "Top menu", footer: "Footer", cta: "Contact banner", zalo: "Zalo chat", js: "Tool messages and labels", meta: "Google and social media", labels: "Image descriptions and hidden labels" };
+const FIXED = { images: "Images", header: "Top menu", footer: "Footer", cta: "Contact banner", zalo: "Zalo chat", js: "Tool messages and labels", meta: "Google and social media", labels: "Image descriptions and hidden labels" };
 function drawList() {
   const mine = texts(page, lang), groups = new Map();
   for (const t of mine.values()) { const g = groupOf(t); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(t); }
-  const order = [...groups.keys()].filter(g => !FIXED[g]).concat(["cta", "js", "header", "footer", "meta", "labels", "zalo"].filter(g => groups.has(g)));
+  const order = [...groups.keys()].filter(g => !FIXED[g]).concat(["images", "cta", "js", "header", "footer", "meta", "labels", "zalo"].filter(g => groups.has(g)));
   list.replaceChildren(...order.map(g => {
     const items = groups.get(g), d = el("details");
     const head = items.find(t => /^h[1-4]$/.test(t.tag)) || items.find(t => plain(t, t.value).length > 3) || items[0];
     const name = FIXED[g] || plain(head, value(lang, head.key));
-    d.open = !FIXED[g];
+    d.open = !FIXED[g] || g === "images";
     d.append(el("summary", "", name.length > 60 ? name.slice(0, 58) + "…" : name), ...items.map(t => { const i = el("div", "item"); i.dataset.k = t.key; drawItem(i, t); return i; }));
     return d;
   }));
   filter();
 }
-const caption = t => t.key.includes(".meta.") ? META[t.key.split(".").pop()] : LABEL[t.attr] || "";
+const caption = t => t.kind === "image" ? "Image" : t.key.includes(".meta.") ? META[t.key.split(".").pop()] : LABEL[t.attr] || "";
 const row = key => list.querySelector('.item[data-k="' + key + '"]');
 function drawItem(box, t) {
   const on = selected === t.key, other = lang === "vi" ? "en" : "vi", cap = caption(t);
@@ -244,6 +259,7 @@ function drawItem(box, t) {
   box.replaceChildren(b);
   if (!on) return;
   if (cap) box.append(el("h3", "", cap));
+  if (t.kind === "image") return drawImage(box, t);
   for (const l of [lang, other]) {
     const s = saved(l, t.key);
     if (!s) { box.append(el("p", "note", page[l] ? "This text is only on the " + NAME[lang] + " page." : "This page has no " + NAME[l] + " version.")); continue; }
@@ -267,6 +283,54 @@ function drawItem(box, t) {
   if (need.length) box.append(el("p", "note", "Keep " + need.join(" and ") + " as written. The website fills in the number or word."));
   if (link) box.append(el("p", "note", "This is a link to " + decodeURIComponent(link.getAttribute("href").replace(/^\w+:/, "")) + ". Changing the text doesn't change what it calls or emails."));
   check(t.key);
+}
+/* An image: a preview and a button for each language */
+function drawImage(box, t) {
+  const both = el("label", "note both"), tick = el("input");
+  tick.type = "checkbox"; tick.checked = ["vi", "en"].every(l => saved(l, t.key)) && value("vi", t.key) === value("en", t.key);
+  both.append(tick, "Use the new image in both languages");
+  for (const l of ["vi", "en"].filter(l => saved(l, t.key))) {
+    const s = saved(l, t.key), path = value(l, t.key).split(" ")[0], file = newImages.get(path);
+    const lab = el("div", "lab"), undo = el("button", "", "Undo change"), pic = el("img", "pic"), pick = el("label", "btn pickimg", "Replace image…"), input = el("input", "vh");
+    lab.append(el("span", "", NAME[l]), undo);
+    undo.type = "button"; undo.hidden = !changes[l + "|" + t.key];
+    undo.addEventListener("click", () => { change(l, t.key, s.value); drawItem(box, t); });
+    if (file && !file.url) file.url = URL.createObjectURL(file.blob);
+    pic.src = file ? file.url : "../" + path; pic.alt = "";
+    input.type = "file"; input.accept = "image/*"; input.setAttribute("aria-label", "Replace the " + NAME[l] + " image");
+    input.addEventListener("change", async () => {
+      const f = input.files[0];
+      if (!f) return;
+      input.disabled = true;
+      try {
+        const v = await shrink(f, s.value.split(" ")[0].replace(/[^/]*$/, ""));
+        for (const x of tick.checked ? ["vi", "en"] : [l]) if (saved(x, t.key)) change(x, t.key, v);
+      } catch { toast("This file can't be used. Choose a JPG, PNG or WebP photo."); }
+      drawItem(box, t);
+    });
+    pick.append(input); box.append(lab, pic, pick);
+  }
+  box.append(both, el("p", "note", "Landscape photos at least 1600 pixels wide look best. Remember to update the image description too."));
+  const n = usedOn(lang, t.key).length;
+  if (n > 1) box.append(el("p", "note", "Shown on " + n + " pages. A change here updates all of them."));
+}
+/* Make web-sized copies of a photo, named so they never replace an existing file. Returns its one-line description. */
+async function shrink(file, folder) {
+  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const full = Math.min(bmp.width, 2000), small = [640, 1080, 1600].filter(w => w < full), made = [];
+  for (const w of [full, ...small]) {
+    const c = document.createElement("canvas"), g = c.getContext("2d");
+    c.width = w; c.height = Math.round(bmp.height * w / bmp.width);
+    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = "high";
+    g.drawImage(bmp, 0, 0, c.width, c.height);
+    let blob = await new Promise(r => c.toBlob(r, "image/webp", .82));
+    if (!blob || blob.type !== "image/webp") blob = await new Promise(r => c.toBlob(r, "image/jpeg", .85));   /* Safari */
+    made.push({ blob, w, h: c.height });
+  }
+  const name = file.name.replace(/\.\w+$/, "").toLowerCase().normalize("NFD").replace(/đ/g, "d").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "photo";
+  const path = folder + name + "-" + Date.now().toString(36) + (made[0].blob.type === "image/webp" ? ".webp" : ".jpg");
+  made.forEach((m, i) => newImages.set(i ? sized(path, m.w) : path, { blob: m.blob }));
+  return path + " " + full + "x" + made[0].h + " " + small.join(",");
 }
 function fill(f, t, v) { if (t.kind === "plain") f.value = v; else { f.innerHTML = v; adopt(f); } }
 const broken = (l, key) => { const t = saved(l, key), v = value(l, key); return placeholders(t.value).join() !== placeholders(v).join(); };
@@ -308,7 +372,7 @@ function select(key, from) {
   box.closest("details").open = true;
   drawItem(box, saved(lang, key));
   if (doc) { mark(key); if (from === "list") reveal(key); }
-  if (from === "list") { const f = box.querySelector(".field"); f.focus({ preventScroll: true }); }
+  if (from === "list") { const f = box.querySelector(".field"); if (f) f.focus({ preventScroll: true }); }
   box.scrollIntoView({ block: "nearest" });
 }
 const fold = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
@@ -388,10 +452,16 @@ $("reviewYes").addEventListener("click", async () => {
     return [path, out];
   }));
   const names = [...new Set([...touched.values()].map(([p, l]) => p.name + " (" + l.toUpperCase() + ")"))];
+  /* only the images still in use, with their smaller copies */
+  const images = {};
+  for (const c of Object.values(sending)) {
+    const [path, , small] = c.now.split(" ");
+    if (newImages.has(path)) for (const p of [path, ...(small ? small.split(",") : []).map(w => sized(path, w))]) images[p] = newImages.get(p).blob;
+  }
   yes.disabled = $("reviewNo").disabled = true; yes.textContent = "Saving…"; $("reviewErr").hidden = true;
   try {
-    Object.assign(files, await store.save([...touched.keys()], "content: update website text\n\n" + names.map(n => "- " + n).join("\n"), rebuild));
-    cache.clear(); changes = {}; keepDraft();
+    Object.assign(files, await store.save([...touched.keys()], "content: update website text\n\n" + names.map(n => "- " + n).join("\n"), rebuild, images));
+    cache.clear(); changes = {};  keepDraft();
     $("review").close(); sync();
     toast(store.local ? "Saved on this computer. Publish the files to update the live website." : "Published. The live website updates in about 1 to 2 minutes.");
   } catch (e) { $("reviewErr").textContent = "Not saved. " + e.message + " Your changes are still here."; $("reviewErr").hidden = false; }

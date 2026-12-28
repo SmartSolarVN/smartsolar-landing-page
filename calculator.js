@@ -32,7 +32,7 @@ const QUICK={residential:[1e6,2e6,3e6,5e6],commercial:[10e6,20e6,50e6,100e6],man
 const CRM_TYPE={residential:"residential",commercial:"commercial",manufacturing:"factory"};
 /* Case study below the calculator, per type. null = none published yet: a general card shows.
    Only name customers who have approved it (GLOSSARY.md). */
-const CASES={commercial:{initials:"OP"},residential:null,manufacturing:null}; /* title and label: caseTitle_…, caseKind_… in page-text */
+const CASES={commercial:{initials:"OP",page:"one-piano"},residential:{initials:"M",page:"ms-moon"},manufacturing:null}; /* title and label: caseTitle_…, caseKind_… in page-text; figures: data-case in both pages' HTML */
 
 /* ================= HELPERS ================= */
 let LANG = "vi";
@@ -79,7 +79,7 @@ const t = (k, vars) => String(TXT[k] ?? "").replace(/\{(\w+)\}/g, (m, n) => vars
 const $ = id => doc.getElementById(id);
 const live = !!LEAD_ENDPOINT;
 const bill = $("sc-bill"), quick = $("sc-quick"), res = $("sc-res"), gate = $("sc-gate"), ok = $("sc-ok");
-const upload = $("sc-upload"), file = $("sc-up"), phone = $("sc-ph"), caseLink = $("sc-case"), caseStats = $("sc-stats");
+const upload = $("sc-upload"), file = $("sc-up"), phone = $("sc-ph"), caseLink = $("sc-case");
 const caseBase = caseLink.dataset.base;
 const state = { group: "commercial", bill: 0, shown: false, unlocked: false };
 const track = (ev, p) => { if (root.gtag) root.gtag("event", ev, p); };
@@ -97,11 +97,11 @@ function renderQuick() {
 }
 function renderCase() {
   const c = CASES[state.group];
-  caseLink.href = caseBase + (c ? "case-studies/one-piano/" : "case-studies/");
+  caseLink.href = caseBase + "case-studies/" + (c ? c.page + "/" : "");
   set("caseInitials", c ? c.initials : "S");
   set("caseKind", t(c ? "caseKind_" + state.group : "caseK"));
   set("caseH", t(c ? "caseTitle_" + state.group : "caseGenH") + " →");
-  caseStats.hidden = !c;
+  caseLink.querySelectorAll("[data-case]").forEach(el => { el.hidden = el.dataset.case !== state.group; });
 }
 function render() {
   const s = state, r = estimate(s.group, s.bill), dots = LANG === "vi" ? "••• triệu đ" : "VND •••M";

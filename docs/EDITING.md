@@ -1,6 +1,6 @@
 # Editing the website text
 
-You don't need to touch any code. Images, layout and links stay as they are.
+You don't need to touch any code. Layout and links stay as they are.
 
 ## Open the editor
 
@@ -27,7 +27,18 @@ Good to know:
 - **Undo change** puts one text back. Unsaved changes are still there if you close the tab by accident.
 - **Backups:** each save on this computer keeps the old pages in `.editor-backups`. Online, GitHub keeps every version.
 
-What the editor doesn't change: images, where links go (including the phone number a link calls), the EVN prices and calculator formulas (in `gia-dien.js` and `calculator.js`), and adding or removing sections or pages.
+## Replace an image
+
+This works for the images of the "Ms. Moon's home" case study (the article and its card on the Case Studies page).
+
+1. Open the page and click the image, or find it under **Images** in the list on the right.
+2. Press **Replace image…** under Vietnamese or English and choose a photo. Tick **Use the new image in both languages** to change both at once.
+3. Update the image description too: it's in the list under **Image descriptions and hidden labels**.
+4. Press **Save**.
+
+The editor makes the smaller copies for phones and tablets itself. Landscape photos at least 1600 pixels wide look best. The old image files stay in the website folder. A chosen image that isn't saved is lost if you close the tab, unlike text.
+
+What the editor doesn't change: the images of other pages, where links go (including the phone number a link calls), the EVN prices and calculator formulas (in `gia-dien.js` and `calculator.js`), and adding or removing sections or pages.
 
 ## Create a GitHub access key (once per person)
 
