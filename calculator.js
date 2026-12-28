@@ -29,7 +29,9 @@ const WINDOW_SHARE={residential:.50,commercial:.70,manufacturing:.70};
 const COST_PER_KWP=13e6; /* system cost shown before the 0 đ override */
 const YEARS=20, DEGR_AVG=.93;
 const QUICK={residential:[1e6,2e6,3e6,5e6],commercial:[10e6,20e6,50e6,100e6],manufacturing:[20e6,50e6,100e6,200e6,1e9]};
-const CRM_TYPE={residential:"residential",commercial:"commercial",manufacturing:"factory"};
+const CRM_TYPE={residential:"residential",commercial:"commercial",manufacturing:"factory",other:"other"};
+/* A type that works exactly like another one: same tariff, amounts, notes and case study. Leads keep their own type. */
+const SAME_AS={other:"commercial"};
 /* Case study below the calculator, per type. null = none published yet: a general card shows.
    Only name customers who have approved it (GLOSSARY.md). */
 const CASES={commercial:{initials:"OP",page:"one-piano"},residential:{initials:"M",page:"ms-moon"},manufacturing:null}; /* title and label: caseTitle_…, caseKind_… in page-text; figures: data-case in both pages' HTML */
@@ -81,7 +83,7 @@ const live = !!LEAD_ENDPOINT;
 const bill = $("sc-bill"), quick = $("sc-quick"), res = $("sc-res"), gate = $("sc-gate"), ok = $("sc-ok");
 const upload = $("sc-upload"), file = $("sc-up"), phone = $("sc-ph"), caseLink = $("sc-case");
 const caseBase = caseLink.dataset.base;
-const state = { group: "commercial", bill: 0, shown: false, unlocked: false };
+const state = { type: "commercial", group: "commercial", bill: 0, shown: false, unlocked: false };
 const track = (ev, p) => { if (root.gtag) root.gtag("event", ev, p); };
 const set = (k, v) => box.querySelectorAll('[data-f="' + k + '"]').forEach(el => { el.textContent = v; });
 const photo = () => file.files[0] || null;
@@ -106,7 +108,7 @@ function renderCase() {
 function render() {
   const s = state, r = estimate(s.group, s.bill), dots = LANG === "vi" ? "••• triệu đ" : "VND •••M";
   const locked = s.shown && !s.unlocked, hide = !s.unlocked;
-  box.querySelectorAll("[data-type]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.type === s.group)));
+  box.querySelectorAll("[data-type]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.type === s.type)));
   quick.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.bill === s.bill)));
   res.classList.toggle("wait", !s.shown);
   res.classList.toggle("locked", locked);
@@ -130,7 +132,7 @@ function render() {
 function setBill(n) { state.bill = n; bill.value = n ? nf(n) : ""; set("billErr", ""); render(); }
 
 box.querySelectorAll("[data-type]").forEach(b => b.addEventListener("click", () => {
-  state.group = b.dataset.type; renderQuick(); renderCase(); render();
+  state.type = b.dataset.type; state.group = SAME_AS[state.type] || state.type; renderQuick(); renderCase(); render();
 }));
 quick.addEventListener("click", e => { const b = e.target.closest("button"); if (b) setBill(+b.dataset.bill); });
 bill.addEventListener("input", () => {
@@ -145,7 +147,7 @@ $("sc-go").addEventListener("click", () => {
   state.shown = true;
   if (!live) state.unlocked = true;
   render();
-  track("calc_result", { customer_type: CRM_TYPE[state.group], bill_vnd: state.bill });
+  track("calc_result", { customer_type: CRM_TYPE[state.type], bill_vnd: state.bill });
   if (root.matchMedia("(max-width:860px)").matches) res.scrollIntoView({ behavior: "smooth", block: "start" });
   if (!gate.hidden) phone.focus({ preventScroll: true });
 });
@@ -159,7 +161,7 @@ if (live) {
     if (big) file.value = "";
     showFile();
     if (big) set("billErr", t("eFile"));
-    else if (f) track("bill_photo_added", { customer_type: CRM_TYPE[state.group] });
+    else if (f) track("bill_photo_added", { customer_type: CRM_TYPE[state.type] });
   });
   $("sc-x").addEventListener("click", () => { file.value = ""; showFile(); file.focus(); });
   phone.addEventListener("input", () => { set("err", ""); phone.removeAttribute("aria-invalid"); });
@@ -172,7 +174,7 @@ if (live) {
     ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid"].forEach(k => { if (q.get(k)) utm[k] = q.get(k); });
     const lead = { phone: n, contact_notice: gate.querySelector(".sc-priv").textContent, submitted_at: new Date().toISOString(),
       source_type: "inbound", source_channel: "smartsolar_website", source_channel_detail: f ? "savings_calculator_bill_photo" : "savings_calculator",
-      customer_type: CRM_TYPE[state.group], monthly_evn_bill_vnd: state.bill || null, estimated_capacity_kwp: r ? +r.kwp.toFixed(2) : null,
+      customer_type: CRM_TYPE[state.type], monthly_evn_bill_vnd: state.bill || null, estimated_capacity_kwp: r ? +r.kwp.toFixed(2) : null,
       calculator: r ? { kwh_month: Math.round(r.kwh), panels: r.panels, est_system_cost_vnd: Math.round(r.cost), est_monthly_savings_vnd: Math.round(r.save), est_savings_pct: +r.pct.toFixed(1) } : null,
       lang: LANG, page: location.href, referrer: doc.referrer || null, utm };
     const go = gate.querySelector(".sc-go"); go.disabled = true;
@@ -182,7 +184,7 @@ if (live) {
       const resp = await fetch(LEAD_ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(lead) });
       if (!resp.ok || (await resp.json()).ok !== true) throw new Error("lead not saved");
       state.unlocked = true; set("okTxt", t("ok")); ok.querySelector("a").textContent = t("okZalo"); render();
-      track(f ? "bill_uploaded" : "lead_submit", { customer_type: CRM_TYPE[state.group] });
+      track(f ? "bill_uploaded" : "lead_submit", { customer_type: CRM_TYPE[state.type] });
     } catch (x) { set("err", t("eSend", { hotline: HOTLINE })); }
     finally { go.disabled = false; }
   });

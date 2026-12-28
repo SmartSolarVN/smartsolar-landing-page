@@ -18,6 +18,10 @@
 .ssc .sc-pill{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;font-size:15px;font-weight:500}
 .ssc .sc-pill:hover{border-color:var(--ink)}
 .ssc .sc-pill[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+/* where the four types don't fit on one line: two by two */
+@media(max-width:540px),(min-width:861px) and (max-width:1100px){.ssc .sc-pills{display:grid;grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.ssc .sc-pills{grid-template-columns:auto 1fr}.ssc .sc-pill{padding-inline:12px}}
+@media(max-width:400px){.ssc .sc-pill{padding-inline:8px}}
 .ssc .sc-money{position:relative}
 .ssc .sc-money input{width:100%;min-height:60px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 64px 12px 16px;font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .ssc .sc-money input:focus{outline:none;border-color:var(--ink)}
