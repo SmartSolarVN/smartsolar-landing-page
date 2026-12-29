@@ -153,6 +153,8 @@ How it's put together:
 - **Removed for now:** the category filters (bring them back once there are 3+ published case studies) and One Piano's website link (the URL is unknown).
 - **Placeholders:** the cards for Everyhalf, Moon Suzu and Việt Thắng are marked "Coming soon".
 
+**Search and tracking (2026-12-29):** every page in `sitemap.xml` has a `<link rel="canonical">` with its https address; add one to each new page. Header logo and all content photos have `alt` text (app-store icons and the phone frame are decorative, so theirs stays empty). Google Analytics key events are `contact_submit`, `lead_submit` and `bill_uploaded`: each saved lead sends exactly one of them (`bill_uploaded` replaces `lead_submit` when there is a bill photo), so count all three.
+
 **Second case study (2026-12-28):** `case-studies/ms-moon/` and `en/case-studies/ms-moon/`, built from the One Piano page and the client's "Moon Suzu" PDF. It's the only one under "Residential projects", and the savings calculator shows it to homeowners (`CASES` in `calculator.js`). Its images are marked `data-img="key"`, so they can be replaced at `/admin/`. To make another image replaceable, add `data-img` to an `<img>` whose `srcset` follows the `name-640w.webp` pattern.
 
 ## Electricity price tool (2026-11-26)

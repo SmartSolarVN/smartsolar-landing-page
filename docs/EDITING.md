@@ -7,7 +7,7 @@ You don't need to touch any code. Layout and links stay as they are.
 **On this computer:** double-click `Edit website.cmd` in the website folder. The editor opens in your browser. Keep the black window open while you work, and close it when you're done.
 Saving updates the files in this folder. The live website changes only when those files are committed and pushed to GitHub.
 
-**Online, from any computer:** go to https://smartsolar.com.vn/admin/ and sign in with a GitHub access key (see below). Saving publishes to the live website in 1–2 minutes. This works once the redesign, including the `admin` folder, is live.
+**Online, from any computer:** go to https://smartsolar.com.vn/admin/ and sign in with a GitHub access key (see below). Saving publishes to the live website in 1–2 minutes.
 
 Use one way at a time. If you published online, pull the latest version from GitHub before editing on this computer again.
 
@@ -15,12 +15,13 @@ Use one way at a time. If you published online, pull the latest version from Git
 
 1. Choose the page and the language at the top.
 2. Click a text on the page and type. Press Enter for a new line.
-3. The panel on the right shows the same text in Vietnamese and English, so you can update both. Changing one never changes the other.
+3. The page shows your change right away. Nobody else sees it until you save. The panel on the right shows the same text in Vietnamese and English, so you can update both. Changing one never changes the other.
 4. Press **Save**, check the list of changes, and confirm.
 
 Good to know:
 
-- **Text you can't see on the page** is in the list on the right: Google title and description, image descriptions, form messages, calculator messages. Use the search box to find it.
+- **Image descriptions** (read by Google and by blind visitors): click a photo on the page, or open **Image descriptions and hidden labels** in the list on the right. The photo is shown above its description.
+- **Text you can't see on the page** is in the list on the right: image descriptions, form messages, calculator messages. The Google title and description are at the top of the list. Use the search box to find it.
 - **Menu, footer and contact banner** appear on many pages. Change them once and every page in that language is updated.
 - **Words in curly brackets**, like `{kwh}`, are filled in by the website. Keep them as they are.
 - **Try the page** lets you use menus, links and the calculator normally. **Tablet** and **Phone** show how your text fits on smaller screens.

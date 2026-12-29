@@ -88,6 +88,9 @@ function restoreDraft() {
 /* ---------- page view ---------- */
 let doc = null, place = null, wide = false;
 const inFrame = key => doc ? Array.from(doc.querySelectorAll('[data-t="' + key + '"],[data-img="' + key + '"]')) : [];
+/* the photos an image description belongs to */
+const described = key => doc ? Array.from(doc.querySelectorAll('img[data-ta~="alt:' + key + '"]')) : [];
+const spots = key => { const n = inFrame(key); return n.length ? n : described(key); };
 /* an image that isn't saved yet has no address on the website: show it from memory */
 function showImage(key) {
   const file = newImages.get(value(lang, key).split(" ")[0]);
@@ -112,7 +115,7 @@ frame.addEventListener("load", () => {
   const css = doc.createElement("style");
   css.textContent = "html.ed [data-t]{cursor:text}html.ed [data-t]:hover{outline:2px dashed #1d5fd1;outline-offset:3px}" +
     "html.ed [data-t].ed-on{outline:2px solid #1d5fd1;outline-offset:3px}html.ed [data-t]:empty{display:inline-block;min-width:2em;min-height:1em;outline:2px dashed #b3261e}" +
-    "html.ed [data-img]{cursor:pointer}html.ed [data-img]:hover{outline:3px dashed #1d5fd1;outline-offset:-6px}html.ed [data-img].ed-on{outline:3px solid #1d5fd1;outline-offset:-6px}" +
+    "html.ed img[data-ta*='alt:'].ed-on{outline:3px solid #1d5fd1;outline-offset:-6px}html.ed [data-img]{cursor:pointer}html.ed [data-img]:hover{outline:3px dashed #1d5fd1;outline-offset:-6px}html.ed [data-img].ed-on{outline:3px solid #1d5fd1;outline-offset:-6px}" +
     "html.ed [data-t][contenteditable=true]{user-select:text;-webkit-user-select:text}";
   doc.head.append(css);
   doc.documentElement.classList.toggle("ed", mode === "edit");
@@ -137,6 +140,8 @@ function onClick(e) {
   if (mode === "edit") {
     const img = e.target.closest("[data-img]");
     if (img) { e.preventDefault(); e.stopPropagation(); return select(img.dataset.img, "page"); }
+    const photo = !target && e.target.closest('img[data-ta*="alt:"]');
+    if (photo) { e.preventDefault(); e.stopPropagation(); return select(/alt:(\S+)/.exec(photo.dataset.ta)[1], "page"); }
     const text = target || (link && link.querySelector("[data-t]"));
     if (text) {
       e.preventDefault(); e.stopPropagation();
@@ -198,11 +203,11 @@ function show(key, from) {
 }
 function mark(key) {
   doc.querySelectorAll(".ed-on").forEach(n => n.classList.remove("ed-on"));
-  inFrame(key).forEach(n => n.classList.add("ed-on"));
+  spots(key).forEach(n => n.classList.add("ed-on"));
 }
 /* bring a text into view, opening the FAQ answer or menu it is in */
 function reveal(key) {
-  const n = inFrame(key)[0];
+  const n = spots(key)[0];
   if (!n || !doc.body.contains(n)) return;
   for (let p = n; p && p !== doc.body; p = p.parentElement) {
     if (p.localName === "details") p.open = true;
@@ -232,16 +237,16 @@ function groupOf(t) {
   if (t.attr && t.attr !== "placeholder") return "labels";
   return a === "header" || a === "footer" || a === "cta" ? a : t.key.replace(/\.[^.]*$/, "");
 }
-const FIXED = { images: "Images", header: "Top menu", footer: "Footer", cta: "Contact banner", zalo: "Zalo chat", js: "Tool messages and labels", meta: "Google and social media", labels: "Image descriptions and hidden labels" };
+const FIXED = { images: "Images", header: "Top menu", footer: "Footer", cta: "Contact banner", zalo: "Zalo chat", js: "Tool messages and labels", meta: "Google title and description", labels: "Image descriptions and hidden labels" };
 function drawList() {
   const mine = texts(page, lang), groups = new Map();
   for (const t of mine.values()) { const g = groupOf(t); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(t); }
-  const order = [...groups.keys()].filter(g => !FIXED[g]).concat(["images", "cta", "js", "header", "footer", "meta", "labels", "zalo"].filter(g => groups.has(g)));
+  const order = ["meta", ...[...groups.keys()].filter(g => !FIXED[g]), "images", "cta", "js", "header", "footer", "labels", "zalo"].filter(g => groups.has(g));
   list.replaceChildren(...order.map(g => {
     const items = groups.get(g), d = el("details");
     const head = items.find(t => /^h[1-4]$/.test(t.tag)) || items.find(t => plain(t, t.value).length > 3) || items[0];
     const name = FIXED[g] || plain(head, value(lang, head.key));
-    d.open = !FIXED[g] || g === "images";
+    d.open = !FIXED[g] || g === "images" || g === "meta";
     d.append(el("summary", "", name.length > 60 ? name.slice(0, 58) + "…" : name), ...items.map(t => { const i = el("div", "item"); i.dataset.k = t.key; drawItem(i, t); return i; }));
     return d;
   }));
@@ -260,6 +265,8 @@ function drawItem(box, t) {
   if (!on) return;
   if (cap) box.append(el("h3", "", cap));
   if (t.kind === "image") return drawImage(box, t);
+  const photo = t.attr === "alt" && described(t.key)[0];
+  if (photo) { const pic = el("img", "pic whole"); pic.src = photo.currentSrc || photo.src; pic.alt = ""; box.append(pic); }
   for (const l of [lang, other]) {
     const s = saved(l, t.key);
     if (!s) { box.append(el("p", "note", page[l] ? "This text is only on the " + NAME[lang] + " page." : "This page has no " + NAME[l] + " version.")); continue; }

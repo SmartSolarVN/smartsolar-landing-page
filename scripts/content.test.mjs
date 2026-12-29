@@ -42,6 +42,13 @@ test("replacing an image changes its address, sizes and copies, and nothing else
   assert.equal(apply(src, "p", { k: "a/F/new.webp 900x600 640" }), img("a/F/new", 900, 600, [640]));
 });
 
+test("every page in the sitemap names its own https address as the main one", async () => {
+  for (const [, url] of (await read("sitemap.xml")).matchAll(/<loc>([^<]*)<\/loc>/g)) {
+    const src = await read(new URL(url).pathname.slice(1) + "index.html");
+    assert.deepEqual(Array.from(src.matchAll(/<link rel="canonical" href="([^"]*)"/g), (m) => m[1]), [url]);
+  }
+});
+
 test("saving a text without changing it leaves the file as it was", async () => {
   for (const p of PAGES) for (const f of [p.vi, p.en].filter(Boolean)) {
     const src = await read(f), all = Object.fromEntries(Array.from(texts(src, p.id), (t) => [t.key, t.value]));
